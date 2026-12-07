@@ -1,0 +1,6 @@
+{
+  "name": "FlipiX — 3D Botanical Photo Vault",
+  "description": "Responsive 3D encrypted photo album powered by GitHub storage with botanical elegance, person tagging, real-time analytics, and secure cloud backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

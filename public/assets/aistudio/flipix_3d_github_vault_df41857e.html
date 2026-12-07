@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlipiX — 3D Encrypted Photo Album</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono & Playfair Display -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#121215',
+                            850: '#18181c',
+                            800: '#222227',
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'scale-in': 'scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        scaleIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.96)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+        /* ==========================================
+           3D FLIPBOOK ENGINE CSS
+        =========================================== */
+        .book-scene {
+            perspective: 2200px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .book-stage {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            height: 62vh;
+            min-height: 360px;
+            max-height: 640px;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Single Page Leaf (Two sides: Front & Back) */
+        .book-leaf {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        /* On mobile portrait, single-page centered mode */
+        @media (max-width: 640px) {
+            .book-stage {
+                height: 56vh;
+                min-height: 320px;
+            }
+            .book-leaf {
+                width: 92%;
+                right: 4%;
+                transform-origin: left center;
+            }
+            .book-leaf.flipped {
+                transform: rotateY(-180deg) translateX(-100%) !important;
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        @media (min-width: 641px) {
+            .book-leaf.flipped {
+                transform: rotateY(-180deg);
+            }
+        }
+
+        .leaf-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: #141418;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Front face (Right side of open book) */
+        .leaf-front {
+            border-radius: 4px 16px 16px 4px;
+            box-shadow: inset 18px 0 28px -12px rgba(0, 0, 0, 0.75), 8px 12px 28px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Back face (Left side of open book once flipped) */
+        .leaf-back {
+            transform: rotateY(180deg);
+            border-radius: 16px 4px 4px 16px;
+            box-shadow: inset -18px 0 28px -12px rgba(0, 0, 0, 0.75), -8px 12px 28px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Center Book Spine Crease */
+        .book-spine-shadow {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 36px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.65) 48%, rgba(255,255,255,0.06) 50%, rgba(0,0,0,0.65) 52%, transparent 100%);
+            pointer-events: none;
+            z-index: 40;
+        }
+        @media (max-width: 640px) {
+            .book-spine-shadow { display: none; }
+        }
+
+        /* Hardcover Texture */
+        .cover-leather {
+            background: radial-gradient(circle at 30% 20%, #27232c 0%, #131217 75%, #0b0a0e 100%);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+    </style>
+</head>
+<body class="bg-studio-950 text-zinc-100 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- ==========================================
+         TOAST NOTIFICATION CONTAINER
+    =========================================== -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- ==========================================
+         1. PASSCODE GATEKEEPER (LOCK SCREEN)
+    =========================================== -->
+    <section id="lock-screen" class="fixed inset-0 z-50 bg-studio-950 flex items-center justify-center p-4 overflow-y-auto">
+        <!-- Ambient Radial Glow -->
+        <div class="fixed inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] bg-amber-500/5 rounded-full blur-3xl"></div>
+            <div class="absolute bottom-1/4 right-1/3 w-[400px] h-[400px] bg-violet-600/5 rounded-full blur-3xl"></div>
+        </div>
+
+        <div id="lock-card" class="relative w-full max-w-md bg-studio-900/90 backdrop-blur-xl border border-zinc-800/90 rounded-2xl p-7 sm:p-8 shadow-2xl shadow-black/70 animate-scale-in my-auto">
+            <!-- Top Admin Setup Trigger -->
+            <div class="flex items-center justify-between mb-6">
+                <span id="repo-status-pill" class="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-zinc-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    <span id="detected-repo-label">Detecting repo...</span>
+                </span>
+                <button 
+                    type="button"
+                    id="lock-admin-btn"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 text-amber-400 border border-amber-500/20 transition-colors cursor-pointer"
+                >
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                    <span>Admin</span>
+                </button>
+            </div>
+
+            <!-- Brand Header -->
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-violet-600/20 border border-amber-500/30 flex items-center justify-center mb-4 shadow-inner">
+                    <i data-lucide="book-open" class="w-6 h-6 text-amber-400"></i>
+                </div>
+                <div class="flex items-center gap-2 mb-1">
+                    <h1 class="text-2xl font-bold tracking-tight text-white">FlipiX</h1>
+                    <span class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">3D Vault</span>
+                </div>
+                <p class="text-sm text-zinc-400">Enter the passcode set by the admin to decrypt and open this 3D photo album.</p>
+            </div>
+
+            <!-- Visitor Passcode Form -->
+            <form id="unlock-form" class="space-y-4">
+                <div>
+                    <label for="passcode-input" class="sr-only">Passcode</label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="passcode-input" 
+                            autocomplete="off"
+                            placeholder="Enter album passcode..." 
+                            class="w-full bg-studio-950 border border-zinc-800 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 rounded-xl px-4 py-3.5 text-center text-lg font-mono tracking-[0.2em] text-white placeholder:tracking-normal placeholder:font-sans placeholder:text-sm placeholder:text-zinc-600 outline-none transition-all"
+                            required
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-passcode-visibility" 
+                            aria-label="Toggle passcode visibility"
+                            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 p-1.5 rounded-lg transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p id="lock-error-msg" class="text-xs text-rose-400 text-center mt-2 min-h-[1rem] opacity-0 transition-opacity">
+                        Invalid passcode or vault not initialized yet.
+                    </p>
+                </div>
+
+                <button 
+                    type="submit" 
+                    id="unlock-submit-btn"
+                    class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 font-semibold py-3 px-4 rounded-xl transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                    <span id="unlock-btn-text">Decrypt & Open Album</span>
+                </button>
+            </form>
+
+            <!-- Collapsible Repo Settings (For Custom Domains or Local Testing) -->
+            <div class="mt-6 pt-4 border-t border-zinc-800/80">
+                <button 
+                    type="button"
+                    id="toggle-repo-config-btn"
+                    class="w-full flex items-center justify-between text-xs text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
+                >
+                    <span class="flex items-center gap-1.5">
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                        GitHub Repository Target
+                    </span>
+                    <span class="underline underline-offset-2">Configure</span>
+                </button>
+
+                <div id="repo-config-drawer" class="hidden mt-3 space-y-2.5 bg-studio-950/90 p-3.5 rounded-xl border border-zinc-800/80">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-mono uppercase text-zinc-500 mb-1">Owner / User</label>
+                            <input type="text" id="repo-owner-input" placeholder="username" class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-mono uppercase text-zinc-500 mb-1">Repo Name</label>
+                            <input type="text" id="repo-name-input" placeholder="flipix-album" class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-amber-500 outline-none">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <input type="text" id="repo-branch-input" value="main" placeholder="Branch (main)" class="w-24 bg-studio-900 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-zinc-200 focus:border-amber-500 outline-none">
+                        <button type="button" id="save-repo-config-btn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white transition-colors cursor-pointer">
+                            Apply Repo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+         2. MAIN 3D FLIPBOOK VIEWER (UNLOCKED)
+    =========================================== -->
+    <div id="main-app" class="hidden flex-col min-h-screen">
+        
+        <!-- Top Studio Bar -->
+        <header class="sticky top-0 z-30 bg-studio-950/85 backdrop-blur-md border-b border-zinc-800/80">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-15 py-3 flex items-center justify-between gap-3">
+                <!-- Album Title & Page Indicator -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="header-album-title" class="text-sm sm:text-base font-semibold text-white truncate">FlipiX Memory Book</h2>
+                        <p id="header-page-status" class="text-[11px] font-mono text-zinc-400">Cover • 0 Photos</p>
+                    </div>
+                </div>
+
+                <!-- Action Controls -->
+                <div class="flex items-center gap-2">
+                    <button 
+                        id="open-admin-drawer-btn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-studio-900 hover:bg-zinc-800 border border-zinc-800 text-xs sm:text-sm font-medium text-amber-400 transition-colors cursor-pointer"
+                        title="Upload Photos & Manage Vault"
+                    >
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Admin Studio</span>
+                    </button>
+
+                    <button 
+                        id="fullscreen-btn"
+                        class="p-2 rounded-xl bg-studio-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                        title="Toggle Fullscreen"
+                    >
+                        <i data-lucide="maximize" class="w-4 h-4"></i>
+                    </button>
+
+                    <button 
+                        id="lock-vault-btn"
+                        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                        <span>Lock</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Interactive 3D Flipbook Arena -->
+        <main id="flipbook-arena" class="flex-1 flex flex-col items-center justify-center px-3 sm:px-6 py-4 sm:py-6 relative overflow-hidden">
+            
+            <!-- 3D Book Container -->
+            <div class="book-scene w-full flex items-center justify-center my-auto">
+                <div id="book-stage" class="book-stage">
+                    <!-- Center Spine Crease -->
+                    <div class="book-spine-shadow"></div>
+                    <!-- Dynamic 3D Leaves injected here -->
+                </div>
+            </div>
+
+            <!-- Flip Controls Bar -->
+            <div class="mt-5 flex items-center gap-3 sm:gap-4 bg-studio-900/90 backdrop-blur-md border border-zinc-800/90 px-4 py-2 rounded-2xl shadow-xl">
+                <button 
+                    id="first-page-btn"
+                    class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 transition-colors cursor-pointer"
+                    title="Jump to Cover"
+                >
+                    <i data-lucide="chevrons-left" class="w-4 h-4"></i>
+                </button>
+                <button 
+                    id="prev-page-btn"
+                    class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs sm:text-sm font-medium text-white disabled:opacity-30 transition-colors cursor-pointer"
+                >
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    <span>Prev</span>
+                </button>
+
+                <span id="flip-counter-pill" class="text-xs font-mono text-zinc-300 px-2 min-w-[85px] text-center">
+                    Cover
+                </span>
+
+                <button 
+                    id="next-page-btn"
+                    class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs sm:text-sm font-semibold text-zinc-950 disabled:opacity-30 transition-colors cursor-pointer"
+                >
+                    <span>Next</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+                <button 
+                    id="last-page-btn"
+                    class="p-2 rounded-xl hover:bg-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 transition-colors cursor-pointer"
+                    title="Jump to Back Cover"
+                >
+                    <i data-lucide="chevrons-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Thumbnail Filmstrip -->
+            <div id="thumbnail-strip" class="mt-4 max-w-4xl w-full flex items-center justify-start sm:justify-center gap-2 overflow-x-auto py-2 px-2">
+                <!-- Thumbnails injected dynamically -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         3. ADMIN STUDIO DRAWER (GITHUB API UPLOAD & VAULT)
+    =========================================== -->
+    <div id="admin-modal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="w-full max-w-2xl bg-studio-900 border border-zinc-800 rounded-2xl shadow-2xl overflow-hidden animate-scale-in my-auto">
+            
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-studio-950/60 border-b border-zinc-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <i data-lucide="github" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-semibold text-white">FlipiX Admin & GitHub Storage</h3>
+                        <p class="text-xs text-zinc-400">Upload photos & publish encrypted <code class="text-amber-300">vault.json</code> to your repo</p>
+                    </div>
+                </div>
+                <button id="close-admin-btn" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+                
+                <!-- Step 1: GitHub Connection & Credentials -->
+                <div class="bg-studio-950/80 border border-zinc-800/90 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                            1. GitHub Repository & Token
+                        </span>
+                        <span id="pat-saved-badge" class="hidden text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                            Token Saved Locally
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] text-zinc-400 mb-1">GitHub Username</label>
+                            <input type="text" id="admin-owner" placeholder="e.g. johndoe" class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-zinc-400 mb-1">Repository Name</label>
+                            <input type="text" id="admin-repo" placeholder="e.g. flipix" class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-zinc-400 mb-1">Branch</label>
+                            <input type="text" id="admin-branch" value="main" class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-amber-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">
+                            GitHub Fine-Grained Personal Access Token (Contents: Read & Write)
+                        </label>
+                        <div class="flex gap-2">
+                            <input 
+                                type="password" 
+                                id="admin-pat-input" 
+                                placeholder="github_pat_11A..." 
+                                class="flex-1 bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-amber-500 outline-none"
+                            >
+                            <button 
+                                type="button" 
+                                id="load-existing-vault-btn"
+                                class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors shrink-0 cursor-pointer"
+                            >
+                                Load Existing
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-zinc-500 mt-1">Stored only in your browser's localStorage. Never committed to GitHub.</p>
+                    </div>
+                </div>
+
+                <!-- Step 2: Album Title & Visitor Passcode -->
+                <div class="bg-studio-950/80 border border-zinc-800/90 rounded-xl p-4 space-y-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        2. Album Title & Visitor Passcode
+                    </span>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-zinc-400 mb-1">3D Flipbook Cover Title</label>
+                            <input 
+                                type="text" 
+                                id="admin-album-title" 
+                                value="Our Memories" 
+                                placeholder="Summer Trip 2026"
+                                class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:border-amber-500 outline-none"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-zinc-400 mb-1">Visitor Access Passcode (Encrypts Vault)</label>
+                            <input 
+                                type="text" 
+                                id="admin-visitor-passcode" 
+                                placeholder="Set passcode (e.g. 2026)"
+                                class="w-full bg-studio-900 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-amber-300 focus:border-amber-500 outline-none"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Upload & Manage Photos -->
+                <div class="bg-studio-950/80 border border-zinc-800/90 rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                            3. Album Pages (<span id="admin-photo-count">0</span>)
+                        </span>
+                        <button 
+                            type="button"
+                            id="admin-add-photos-btn"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Select Photos</span>
+                        </button>
+                        <input type="file" id="admin-file-input" accept="image/*" multiple class="hidden">
+                    </div>
+
+                    <!-- Dropzone -->
+                    <div id="admin-dropzone" class="border-2 border-dashed border-zinc-800 hover:border-amber-500/50 rounded-xl p-5 text-center cursor-pointer transition-colors">
+                        <p class="text-xs text-zinc-300 font-medium">Drag & drop photos here or click "Select Photos"</p>
+                        <p class="text-[11px] text-zinc-500 mt-1">Images are optimized (max 1600px) and uploaded to <code>photos/</code> in your GitHub repo.</p>
+                    </div>
+
+                    <!-- Sortable/Manageable Photo Queue -->
+                    <div id="admin-photo-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-60 overflow-y-auto pr-1">
+                        <!-- Managed photo items rendered here -->
+                    </div>
+                </div>
+
+                <!-- Publish Progress Bar -->
+                <div id="publish-progress-box" class="hidden bg-zinc-950 border border-amber-500/30 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span id="publish-status-text" class="text-amber-300 font-medium">Uploading to GitHub...</span>
+                        <span id="publish-percent-text" class="font-mono text-zinc-400">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                        <div id="publish-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-violet-500 w-0 transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-studio-950/60 border-t border-zinc-800 flex items-center justify-between gap-3">
+                <p class="text-[11px] text-zinc-500 hidden sm:block">Changes go live on GitHub Pages within ~30s of publishing.</p>
+                <div class="flex items-center gap-2.5 ml-auto">
+                    <button type="button" id="cancel-admin-btn" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs sm:text-sm font-medium text-zinc-300 transition-colors cursor-pointer">
+                        Close
+                    </button>
+                    <button 
+                        type="button" 
+                        id="publish-vault-btn"
+                        class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-zinc-950 text-xs sm:text-sm font-semibold shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                    >
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                        <span>Save & Publish to GitHub</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT: CRYPTO, GITHUB API & 3D FLIPBOOK
+    =========================================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // ==========================================
+            // 1. AUTO-DETECT GITHUB PAGES REPO & STATE
+            // ==========================================
+            const STORAGE_KEYS = {
+                REPO_OWNER: 'flipix_gh_owner',
+                REPO_NAME: 'flipix_gh_repo',
+                REPO_BRANCH: 'flipix_gh_branch',
+                ADMIN_PAT: 'flipix_gh_pat'
+            };
+
+            function detectGitHubRepo() {
+                const host = window.location.hostname;
+                const pathParts = window.location.pathname.split('/').filter(Boolean);
+                let detectedOwner = localStorage.getItem(STORAGE_KEYS.REPO_OWNER) || '';
+                let detectedRepo = localStorage.getItem(STORAGE_KEYS.REPO_NAME) || '';
+                let detectedBranch = localStorage.getItem(STORAGE_KEYS.REPO_BRANCH) || 'main';
+
+                if (!detectedOwner && host.endsWith('.github.io')) {
+                    detectedOwner = host.replace('.github.io', '');
+                    detectedRepo = pathParts.length > 0 ? pathParts[0] : `${detectedOwner}.github.io`;
+                }
+
+                return { owner: detectedOwner, repo: detectedRepo, branch: detectedBranch };
+            }
+
+            const repoConfig = detectGitHubRepo();
+
+            const appState = {
+                owner: repoConfig.owner,
+                repo: repoConfig.repo,
+                branch: repoConfig.branch,
+                pat: localStorage.getItem(STORAGE_KEYS.ADMIN_PAT) || '',
+                passcode: '',
+                albumTitle: 'FlipiX Memory Book',
+                // Array of { id, path, url, caption, pendingBase64? }
+                photos: [],
+                // 3D Flipbook state
+                currentLeaf: 0, // 0 = closed cover, 1..N = turned leaves
+                leaves: []
+            };
+
+            // DOM References
+            const lockScreen = document.getElementById('lock-screen');
+            const lockCard = document.getElementById('lock-card');
+            const unlockForm = document.getElementById('unlock-form');
+            const passcodeInput = document.getElementById('passcode-input');
+            const lockErrorMsg = document.getElementById('lock-error-msg');
+            const unlockBtnText = document.getElementById('unlock-btn-text');
+            const detectedRepoLabel = document.getElementById('detected-repo-label');
+
+            const repoOwnerInput = document.getElementById('repo-owner-input');
+            const repoNameInput = document.getElementById('repo-name-input');
+            const repoBranchInput = document.getElementById('repo-branch-input');
+
+            const mainApp = document.getElementById('main-app');
+            const bookStage = document.getElementById('book-stage');
+            const headerAlbumTitle = document.getElementById('header-album-title');
+            const headerPageStatus = document.getElementById('header-page-status');
+            const flipCounterPill = document.getElementById('flip-counter-pill');
+            const thumbnailStrip = document.getElementById('thumbnail-strip');
+
+            const adminModal = document.getElementById('admin-modal');
+            const adminOwnerInput = document.getElementById('admin-owner');
+            const adminRepoInput = document.getElementById('admin-repo');
+            const adminBranchInput = document.getElementById('admin-branch');
+            const adminPatInput = document.getElementById('admin-pat-input');
+            const adminAlbumTitleInput = document.getElementById('admin-album-title');
+            const adminVisitorPasscodeInput = document.getElementById('admin-visitor-passcode');
+            const adminPhotoList = document.getElementById('admin-photo-list');
+            const adminPhotoCount = document.getElementById('admin-photo-count');
+
+            function syncRepoUI() {
+                const label = (appState.owner && appState.repo)
+                    ? `${appState.owner}/${appState.repo}`
+                    : 'Set Repo in Configure';
+                detectedRepoLabel.textContent = label;
+                repoOwnerInput.value = appState.owner;
+                repoNameInput.value = appState.repo;
+                repoBranchInput.value = appState.branch;
+
+                adminOwnerInput.value = appState.owner;
+                adminRepoInput.value = appState.repo;
+                adminBranchInput.value = appState.branch;
+                adminPatInput.value = appState.pat;
+
+                if (appState.pat) {
+                    document.getElementById('pat-saved-badge').classList.remove('hidden');
+                }
+            }
+            syncRepoUI();
+
+            // ==========================================
+            // 2. TOAST NOTIFICATIONS
+            // ==========================================
+            function showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const styles = {
+                    info: 'bg-zinc-900 border-zinc-700 text-zinc-100',
+                    success: 'bg-zinc-900 border-emerald-500/40 text-emerald-300',
+                    warning: 'bg-zinc-900 border-amber-500/40 text-amber-300',
+                    error: 'bg-zinc-900 border-rose-500/40 text-rose-300'
+                };
+                const icons = {
+                    info: 'info',
+                    success: 'check-circle-2',
+                    warning: 'alert-circle',
+                    error: 'x-circle'
+                };
+
+                toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs sm:text-sm animate-scale-in ${styles[type] || styles.info}`;
+                toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span class="flex-1">${message}</span>`;
+                container.appendChild(toast);
+                lucide.createIcons({ root: toast });
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }, 4000);
+            }
+
+            // ==========================================
+            // 3. WEB CRYPTO API (PBKDF2 + AES-GCM)
+            // ==========================================
+            async function deriveKeyFromPasscode(passcode, saltBytes) {
+                const enc = new TextEncoder();
+                const keyMaterial = await crypto.subtle.importKey(
+                    'raw',
+                    enc.encode(passcode),
+                    { name: 'PBKDF2' },
+                    false,
+                    ['deriveKey']
+                );
+                return crypto.subtle.deriveKey(
+                    {
+                        name: 'PBKDF2',
+                        salt: saltBytes,
+                        iterations: 120000,
+                        hash: 'SHA-256'
+                    },
+                    keyMaterial,
+                    { name: 'AES-GCM', length: 256 },
+                    false,
+                    ['encrypt', 'decrypt']
+                );
+            }
+
+            function bytesToBase64(bytes) {
+                let binary = '';
+                const len = bytes.byteLength;
+                for (let i = 0; i < len; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary);
+            }
+
+            function base64ToBytes(base64) {
+                const binary = atob(base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return bytes;
+            }
+
+            async function encryptVaultPayload(payloadObj, passcode) {
+                const salt = crypto.getRandomValues(new Uint8Array(16));
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const key = await deriveKeyFromPasscode(passcode, salt);
+
+                const encoded = new TextEncoder().encode(JSON.stringify(payloadObj));
+                const cipherBuffer = await crypto.subtle.encrypt(
+                    { name: 'AES-GCM', iv },
+                    key,
+                    encoded
+                );
+
+                return {
+                    version: 1,
+                    updatedAt: new Date().toISOString(),
+                    salt: bytesToBase64(salt),
+                    iv: bytesToBase64(iv),
+                    ciphertext: bytesToBase64(new Uint8Array(cipherBuffer))
+                };
+            }
+
+            async function decryptVaultPayload(vaultJson, passcode) {
+                const salt = base64ToBytes(vaultJson.salt);
+                const iv = base64ToBytes(vaultJson.iv);
+                const ciphertext = base64ToBytes(vaultJson.ciphertext);
+                const key = await deriveKeyFromPasscode(passcode, salt);
+
+                const plainBuffer = await crypto.subtle.decrypt(
+                    { name: 'AES-GCM', iv },
+                    key,
+                    ciphertext
+                );
+                const decoded = new TextDecoder().decode(plainBuffer);
+                return JSON.parse(decoded);
+            }
+
+            // ==========================================
+            // 4. GITHUB REST API HELPERS
+            // ==========================================
+            async function fetchVaultFromGitHub() {
+                if (!appState.owner || !appState.repo) {
+                    throw new Error('GitHub repository owner/name is not configured.');
+                }
+
+                // Use GitHub API or raw URL with cache-busting timestamp
+                const apiUrl = `https://api.github.com/repos/${appState.owner}/${appState.repo}/contents/vault.json?ref=${appState.branch}&t=${Date.now()}`;
+                const headers = { 'Accept': 'application/vnd.github.v3+json' };
+                if (appState.pat) {
+                    headers['Authorization'] = `Bearer ${appState.pat}`;
+                }
+
+                const res = await fetch(apiUrl, { headers, cache: 'no-store' });
+                if (res.status === 404) {
+                    throw new Error('VAULT_NOT_FOUND');
+                }
+                if (!res.ok) {
+                    throw new Error(`GitHub API error (${res.status}). Check repo visibility or token.`);
+                }
+
+                const data = await res.json();
+                const cleanedBase64 = data.content.replace(/\s/g, '');
+                const jsonStr = new TextDecoder().decode(base64ToBytes(cleanedBase64));
+                return { vault: JSON.parse(jsonStr), sha: data.sha };
+            }
+
+            async function getGitHubFileSha(filePath) {
+                const url = `https://api.github.com/repos/${appState.owner}/${appState.repo}/contents/${filePath}?ref=${appState.branch}`;
+                const res = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${appState.pat}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    },
+                    cache: 'no-store'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    return data.sha;
+                }
+                return null;
+            }
+
+            async function uploadFileToGitHub(filePath, base64Content, commitMessage) {
+                const existingSha = await getGitHubFileSha(filePath);
+                const url = `https://api.github.com/repos/${appState.owner}/${appState.repo}/contents/${filePath}`;
+
+                const body = {
+                    message: commitMessage,
+                    content: base64Content,
+                    branch: appState.branch
+                };
+                if (existingSha) {
+                    body.sha = existingSha;
+                }
+
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${appState.pat}`,
+                        'Accept': 'application/vnd.github.v3+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.message || `Failed to commit ${filePath} (${res.status})`);
+                }
+                return res.json();
+            }
+
+            // ==========================================
+            // 5. VISITOR UNLOCK & LOCK SCREEN FLOW
+            // ==========================================
+            document.getElementById('toggle-repo-config-btn').addEventListener('click', () => {
+                document.getElementById('repo-config-drawer').classList.toggle('hidden');
+            });
+
+            document.getElementById('save-repo-config-btn').addEventListener('click', () => {
+                appState.owner = repoOwnerInput.value.trim();
+                appState.repo = repoNameInput.value.trim();
+                appState.branch = repoBranchInput.value.trim() || 'main';
+                localStorage.setItem(STORAGE_KEYS.REPO_OWNER, appState.owner);
+                localStorage.setItem(STORAGE_KEYS.REPO_NAME, appState.repo);
+                localStorage.setItem(STORAGE_KEYS.REPO_BRANCH, appState.branch);
+                syncRepoUI();
+                showToast(`Target set to ${appState.owner}/${appState.repo}`, 'success');
+            });
+
+            document.getElementById('toggle-passcode-visibility').addEventListener('click', (e) => {
+                const btn = e.currentTarget;
+                const isPass = passcodeInput.type === 'password';
+                passcodeInput.type = isPass ? 'text' : 'password';
+                btn.innerHTML = `<i data-lucide="${isPass ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+                lucide.createIcons({ root: btn });
+            });
+
+            unlockForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const enteredPasscode = passcodeInput.value.trim();
+                if (!enteredPasscode) return;
+
+                lockErrorMsg.classList.add('opacity-0');
+                unlockBtnText.textContent = 'Decrypting Vault...';
+
+                try {
+                    const { vault } = await fetchVaultFromGitHub();
+                    const decrypted = await decryptVaultPayload(vault, enteredPasscode);
+
+                    appState.passcode = enteredPasscode;
+                    appState.albumTitle = decrypted.albumTitle || 'FlipiX Memory Book';
+                    appState.photos = (decrypted.photos || []).map(p => ({
+                        ...p,
+                        url: `https://raw.githubusercontent.com/${appState.owner}/${appState.repo}/${appState.branch}/${p.path}`
+                    }));
+
+                    openFlipbookWorkspace();
+                    showToast('Album decrypted and unlocked!', 'success');
+                } catch (err) {
+                    if (err.message === 'VAULT_NOT_FOUND') {
+                        lockErrorMsg.textContent = 'No vault.json found in this repo yet. Click "Admin" above to upload your first photos!';
+                    } else if (err.name === 'OperationError') {
+                        lockErrorMsg.textContent = 'Incorrect passcode. Decryption failed.';
+                    } else {
+                        lockErrorMsg.textContent = err.message;
+                    }
+                    lockErrorMsg.classList.remove('opacity-0');
+                    lockCard.classList.remove('animate-shake');
+                    void lockCard.offsetWidth;
+                    lockCard.classList.add('animate-shake');
+                } finally {
+                    unlockBtnText.textContent = 'Decrypt & Open Album';
+                }
+            });
+
+            function openFlipbookWorkspace() {
+                lockScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+                build3DFlipbook();
+            }
+
+            document.getElementById('lock-vault-btn').addEventListener('click', () => {
+                passcodeInput.value = '';
+                appState.passcode = '';
+                mainApp.classList.add('hidden');
+                mainApp.classList.remove('flex');
+                lockScreen.classList.remove('hidden');
+                passcodeInput.focus();
+                showToast('Album locked.', 'info');
+            });
+
+            // ==========================================
+            // 6. 3D INTERACTIVE FLIPBOOK ENGINE
+            // ==========================================
+            function build3DFlipbook() {
+                headerAlbumTitle.textContent = appState.albumTitle;
+                bookStage.innerHTML = '<div class="book-spine-shadow"></div>';
+                thumbnailStrip.innerHTML = '';
+
+                // Build paired leaves:
+                // Leaf 0: Front = Hardcover Title, Back = Photo 0 (or welcome note)
+                // Leaf k: Front = Photo (2k-1), Back = Photo (2k)
+                // Final Leaf Back = End Cover
+                const photos = appState.photos;
+                const leafPairs = [];
+
+                if (photos.length === 0) {
+                    leafPairs.push({
+                        front: { type: 'cover', title: appState.albumTitle, subtitle: '0 Photos • Click Admin Studio to Add' },
+                        back: { type: 'endcover', title: 'Empty Album', subtitle: 'Upload photos in Admin Studio' }
+                    });
+                } else {
+                    // Leaf 0: Cover -> Photo 0
+                    leafPairs.push({
+                        front: { type: 'cover', title: appState.albumTitle, subtitle: `${photos.length} ${photos.length === 1 ? 'Memory' : 'Memories'}` },
+                        back: { type: 'photo', photo: photos[0], pageNum: 1 }
+                    });
+
+                    // Subsequent leaves pair remaining photos (1,2), (3,4)...
+                    for (let i = 1; i < photos.length; i += 2) {
+                        const frontPhoto = photos[i];
+                        const backPhoto = photos[i + 1] || null;
+                        leafPairs.push({
+                            front: { type: 'photo', photo: frontPhoto, pageNum: i + 1 },
+                            back: backPhoto
+                                ? { type: 'photo', photo: backPhoto, pageNum: i + 2 }
+                                : { type: 'endcover', title: 'Fin.', subtitle: appState.albumTitle }
+                        });
+                    }
+
+                    // If even number of photos, add a dedicated back cover leaf
+                    if (photos.length % 2 === 0) {
+                        leafPairs.push({
+                            front: { type: 'endcover', title: 'The End', subtitle: appState.albumTitle },
+                            back: { type: 'endcover', title: 'FlipiX', subtitle: 'Encrypted 3D Vault' }
+                        });
+                    }
+                }
+
+                appState.leaves = [];
+                appState.currentLeaf = 0;
+
+                leafPairs.forEach((pair, leafIdx) => {
+                    const leafEl = document.createElement('div');
+                    leafEl.className = 'book-leaf';
+                    leafEl.style.zIndex = leafPairs.length - leafIdx;
+
+                    leafEl.innerHTML = `
+                        <div class="leaf-face leaf-front">${renderFaceHTML(pair.front, 'front')}</div>
+                        <div class="leaf-face leaf-back">${renderFaceHTML(pair.back, 'back')}</div>
+                    `;
+
+                    // Click right half to flip forward, left half to flip backward
+                    leafEl.addEventListener('click', () => {
+                        if (leafIdx === appState.currentLeaf) {
+                            flipToLeaf(appState.currentLeaf + 1);
+                        } else if (leafIdx === appState.currentLeaf - 1) {
+                            flipToLeaf(appState.currentLeaf - 1);
+                        }
+                    });
+
+                    bookStage.appendChild(leafEl);
+                    appState.leaves.push(leafEl);
+                });
+
+                // Build Thumbnail Strip
+                const coverThumb = document.createElement('button');
+                coverThumb.className = 'px-2.5 py-1.5 rounded-lg bg-zinc-900 border border-amber-500/40 text-[11px] font-mono text-amber-300 shrink-0 cursor-pointer';
+                coverThumb.textContent = 'Cover';
+                coverThumb.addEventListener('click', () => flipToLeaf(0));
+                thumbnailStrip.appendChild(coverThumb);
+
+                photos.forEach((photo, idx) => {
+                    const thumbBtn = document.createElement('button');
+                    thumbBtn.className = 'w-11 h-11 rounded-lg overflow-hidden border-2 border-zinc-800 hover:border-amber-400 shrink-0 transition-all cursor-pointer bg-zinc-900';
+                    thumbBtn.innerHTML = `<img src="${photo.url}" alt="Page ${idx + 1}" class="w-full h-full object-cover">`;
+                    // Photo idx sits on leaf Math.floor((idx + 2) / 2)
+                    const targetLeaf = Math.floor((idx + 2) / 2);
+                    thumbBtn.addEventListener('click', () => flipToLeaf(targetLeaf));
+                    thumbnailStrip.appendChild(thumbBtn);
+                });
+
+                updateFlipbookState();
+            }
+
+            function renderFaceHTML(faceData, side) {
+                if (faceData.type === 'cover') {
+                    return `
+                        <div class="w-full h-full cover-leather p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
+                            <div class="absolute inset-4 border border-amber-500/20 rounded-xl pointer-events-none"></div>
+                            <span class="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-400/80 mb-3">FlipiX Edition</span>
+                            <h3 class="font-serif text-2xl sm:text-4xl font-semibold text-white leading-tight mb-3">${escapeHTML(faceData.title)}</h3>
+                            <div class="w-12 h-0.5 bg-amber-500/50 my-2"></div>
+                            <p class="text-xs font-mono text-zinc-400 mt-2">${escapeHTML(faceData.subtitle)}</p>
+                            <span class="absolute bottom-6 text-[11px] text-zinc-500 flex items-center gap-1">
+                                Click or swipe to open <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                            </span>
+                        </div>
+                    `;
+                }
+
+                if (faceData.type === 'endcover') {
+                    return `
+                        <div class="w-full h-full cover-leather p-6 flex flex-col items-center justify-center text-center">
+                            <i data-lucide="sparkles" class="w-6 h-6 text-amber-400/70 mb-3"></i>
+                            <h4 class="font-serif text-xl sm:text-2xl text-zinc-200">${escapeHTML(faceData.title)}</h4>
+                            <p class="text-xs font-mono text-zinc-500 mt-1">${escapeHTML(faceData.subtitle)}</p>
+                        </div>
+                    `;
+                }
+
+                // Photo Page
+                const photo = faceData.photo;
+                return `
+                    <div class="w-full h-full bg-zinc-950 p-3 sm:p-5 flex flex-col justify-between">
+                        <div class="flex-1 relative rounded-xl overflow-hidden bg-black/60 flex items-center justify-center border border-zinc-800/60">
+                            <img src="${photo.url}" alt="${escapeHTML(photo.caption || '')}" class="max-w-full max-h-full object-contain select-none pointer-events-none">
+                        </div>
+                        <div class="pt-2.5 flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                            <span class="truncate max-w-[75%]">${escapeHTML(photo.caption || `Memory #${faceData.pageNum}`)}</span>
+                            <span class="text-zinc-500">p. ${faceData.pageNum}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function flipToLeaf(targetLeaf) {
+                const maxLeaf = appState.leaves.length;
+                const clamped = Math.max(0, Math.min(targetLeaf, maxLeaf));
+                appState.currentLeaf = clamped;
+
+                appState.leaves.forEach((leafEl, idx) => {
+                    if (idx < clamped) {
+                        leafEl.classList.add('flipped');
+                        leafEl.style.zIndex = idx + 1;
+                    } else {
+                        leafEl.classList.remove('flipped');
+                        leafEl.style.zIndex = maxLeaf - idx;
+                    }
+                });
+
+                updateFlipbookState();
+            }
+
+            function updateFlipbookState() {
+                const total = appState.leaves.length;
+                const cur = appState.currentLeaf;
+                const photoCount = appState.photos.length;
+
+                let label = 'Cover';
+                if (cur === total && total > 0) label = 'Back Cover';
+                else if (cur > 0) label = `Spread ${cur} / ${Math.max(1, total - 1)}`;
+
+                flipCounterPill.textContent = label;
+                headerPageStatus.textContent = `${label} • ${photoCount} ${photoCount === 1 ? 'Photo' : 'Photos'}`;
+
+                document.getElementById('prev-page-btn').disabled = cur === 0;
+                document.getElementById('first-page-btn').disabled = cur === 0;
+                document.getElementById('next-page-btn').disabled = cur >= total;
+                document.getElementById('last-page-btn').disabled = cur >= total;
+
+                lucide.createIcons({ root: bookStage });
+            }
+
+            // Flip Controls
+            document.getElementById('prev-page-btn').addEventListener('click', () => flipToLeaf(appState.currentLeaf - 1));
+            document.getElementById('next-page-btn').addEventListener('click', () => flipToLeaf(appState.currentLeaf + 1));
+            document.getElementById('first-page-btn').addEventListener('click', () => flipToLeaf(0));
+            document.getElementById('last-page-btn').addEventListener('click', () => flipToLeaf(appState.leaves.length));
+
+            // Keyboard Navigation
+            document.addEventListener('keydown', (e) => {
+                if (mainApp.classList.contains('hidden') || !adminModal.classList.contains('hidden')) return;
+                if (e.key === 'ArrowRight') flipToLeaf(appState.currentLeaf + 1);
+                if (e.key === 'ArrowLeft') flipToLeaf(appState.currentLeaf - 1);
+            });
+
+            // Touch Swipe Support on Book Stage
+            let touchStartX = 0;
+            bookStage.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            bookStage.addEventListener('touchend', (e) => {
+                const deltaX = e.changedTouches[0].screenX - touchStartX;
+                if (Math.abs(deltaX) > 45) {
+                    if (deltaX < 0) flipToLeaf(appState.currentLeaf + 1);
+                    else flipToLeaf(appState.currentLeaf - 1);
+                }
+            }, { passive: true });
+
+            // Fullscreen Toggle
+            document.getElementById('fullscreen-btn').addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            // ==========================================
+            // 7. ADMIN STUDIO: UPLOAD & GITHUB PUBLISH
+            // ==========================================
+            function openAdminModal() {
+                syncRepoUI();
+                adminAlbumTitleInput.value = appState.albumTitle;
+                adminVisitorPasscodeInput.value = appState.passcode;
+                renderAdminPhotoList();
+                adminModal.classList.remove('hidden');
+                adminModal.classList.add('flex');
+            }
+
+            function closeAdminModal() {
+                adminModal.classList.add('hidden');
+                adminModal.classList.remove('flex');
+            }
+
+            document.getElementById('lock-admin-btn').addEventListener('click', openAdminModal);
+            document.getElementById('open-admin-drawer-btn').addEventListener('click', openAdminModal);
+            document.getElementById('close-admin-btn').addEventListener('click', closeAdminModal);
+            document.getElementById('cancel-admin-btn').addEventListener('click', closeAdminModal);
+
+            // Load existing vault into Admin Studio using Passcode
+            document.getElementById('load-existing-vault-btn').addEventListener('click', async () => {
+                appState.owner = adminOwnerInput.value.trim();
+                appState.repo = adminRepoInput.value.trim();
+                appState.branch = adminBranchInput.value.trim() || 'main';
+                appState.pat = adminPatInput.value.trim();
+                const pass = adminVisitorPasscodeInput.value.trim();
+
+                if (!pass) {
+                    showToast('Enter your Visitor Passcode in Step 2 first to decrypt existing vault.', 'warning');
+                    return;
+                }
+
+                try {
+                    showToast('Fetching vault.json from GitHub...', 'info');
+                    const { vault } = await fetchVaultFromGitHub();
+                    const decrypted = await decryptVaultPayload(vault, pass);
+                    appState.passcode = pass;
+                    appState.albumTitle = decrypted.albumTitle || 'FlipiX Memory Book';
+                    appState.photos = (decrypted.photos || []).map(p => ({
+                        ...p,
+                        url: `https://raw.githubusercontent.com/${appState.owner}/${appState.repo}/${appState.branch}/${p.path}`
+                    }));
+                    adminAlbumTitleInput.value = appState.albumTitle;
+                    renderAdminPhotoList();
+                    showToast(`Loaded ${appState.photos.length} photos from GitHub!`, 'success');
+                } catch (err) {
+                    showToast(err.message === 'VAULT_NOT_FOUND' ? 'No existing vault.json found—ready to create a new one!' : err.message, 'warning');
+                }
+            });
+
+            // Image Compression & Queueing
+            const adminFileInput = document.getElementById('admin-file-input');
+            const adminDropzone = document.getElementById('admin-dropzone');
+
+            document.getElementById('admin-add-photos-btn').addEventListener('click', () => adminFileInput.click());
+            adminDropzone.addEventListener('click', () => adminFileInput.click());
+
+            ['dragenter', 'dragover'].forEach(ev => {
+                adminDropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    adminDropzone.classList.add('border-amber-500', 'bg-amber-500/5');
+                });
+            });
+            ['dragleave', 'drop'].forEach(ev => {
+                adminDropzone.addEventListener(ev, (e) => {
+                    e.preventDefault();
+                    adminDropzone.classList.remove('border-amber-500', 'bg-amber-500/5');
+                });
+            });
+            adminDropzone.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length) handleAdminFiles(e.dataTransfer.files);
+            });
+            adminFileInput.addEventListener('change', (e) => {
+                if (e.target.files?.length) {
+                    handleAdminFiles(e.target.files);
+                    adminFileInput.value = '';
+                }
+            });
+
+            function compressImageToJpegBase64(file, maxDim = 1600, quality = 0.84) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            let { width, height } = img;
+                            if (width > maxDim || height > maxDim) {
+                                if (width > height) {
+                                    height = Math.round((height * maxDim) / width);
+                                    width = maxDim;
+                                } else {
+                                    width = Math.round((width * maxDim) / height);
+                                    height = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, width, height);
+
+                            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                            const base64 = dataUrl.split(',')[1];
+                            resolve({ dataUrl, base64 });
+                        };
+                        img.onerror = reject;
+                        img.src = ev.target.result;
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function handleAdminFiles(fileList) {
+                const imageFiles = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+                if (!imageFiles.length) {
+                    showToast('Please select valid image files.', 'warning');
+                    return;
+                }
+
+                showToast(`Preparing ${imageFiles.length} photo(s)...`, 'info');
+                for (const file of imageFiles) {
+                    const { dataUrl, base64 } = await compressImageToJpegBase64(file);
+                    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '') + '.jpg';
+                    const repoPath = `photos/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${safeName}`;
+
+                    appState.photos.push({
+                        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                        path: repoPath,
+                        url: dataUrl,
+                        caption: file.name.replace(/\.[^.]+$/, ''),
+                        pendingBase64: base64
+                    });
+                }
+                renderAdminPhotoList();
+            }
+
+            function renderAdminPhotoList() {
+                adminPhotoCount.textContent = appState.photos.length;
+                adminPhotoList.innerHTML = '';
+
+                appState.photos.forEach((photo, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-studio-900 border border-zinc-800 rounded-xl p-2 flex flex-col gap-2';
+                    card.innerHTML = `
+                        <div class="relative aspect-[4/3] rounded-lg overflow-hidden bg-black">
+                            <img src="${photo.url}" class="w-full h-full object-cover">
+                            ${photo.pendingBase64 ? '<span class="absolute top-1.5 left-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950 font-semibold">NEW</span>' : ''}
+                            <button type="button" data-del="${idx}" class="absolute top-1.5 right-1.5 p-1 rounded-md bg-black/75 hover:bg-rose-600 text-zinc-300 hover:text-white transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3 h-3 pointer-events-none"></i>
+                            </button>
+                        </div>
+                        <input type="text" data-cap="${idx}" value="${escapeHTML(photo.caption || '')}" placeholder="Caption..." class="w-full bg-studio-950 border border-zinc-800 rounded px-2 py-1 text-[11px] text-zinc-200 outline-none focus:border-amber-500">
+                        <div class="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                            <span>Page ${idx + 1}</span>
+                            <div class="flex gap-1">
+                                <button type="button" data-move="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-zinc-300 cursor-pointer">←</button>
+                                <button type="button" data-move="${idx}" data-dir="1" ${idx === appState.photos.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 disabled:opacity-30 text-zinc-300 cursor-pointer">→</button>
+                            </div>
+                        </div>
+                    `;
+                    adminPhotoList.appendChild(card);
+                });
+
+                lucide.createIcons({ root: adminPhotoList });
+            }
+
+            adminPhotoList.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('[data-del]');
+                if (delBtn) {
+                    const idx = parseInt(delBtn.dataset.del, 10);
+                    appState.photos.splice(idx, 1);
+                    renderAdminPhotoList();
+                    return;
+                }
+                const moveBtn = e.target.closest('[data-move]');
+                if (moveBtn) {
+                    const idx = parseInt(moveBtn.dataset.move, 10);
+                    const dir = parseInt(moveBtn.dataset.dir, 10);
+                    const target = idx + dir;
+                    if (target >= 0 && target < appState.photos.length) {
+                        const temp = appState.photos[idx];
+                        appState.photos[idx] = appState.photos[target];
+                        appState.photos[target] = temp;
+                        renderAdminPhotoList();
+                    }
+                }
+            });
+
+            adminPhotoList.addEventListener('input', (e) => {
+                const capInput = e.target.closest('[data-cap]');
+                if (capInput) {
+                    const idx = parseInt(capInput.dataset.cap, 10);
+                    if (appState.photos[idx]) {
+                        appState.photos[idx].caption = capInput.value;
+                    }
+                }
+            });
+
+            // Publish All Pending Photos + Encrypted vault.json to GitHub
+            document.getElementById('publish-vault-btn').addEventListener('click', async () => {
+                const owner = adminOwnerInput.value.trim();
+                const repo = adminRepoInput.value.trim();
+                const branch = adminBranchInput.value.trim() || 'main';
+                const pat = adminPatInput.value.trim();
+                const albumTitle = adminAlbumTitleInput.value.trim() || 'FlipiX Memory Book';
+                const visitorPasscode = adminVisitorPasscodeInput.value.trim();
+
+                if (!owner || !repo) {
+                    showToast('Please enter your GitHub Username and Repository Name.', 'warning');
+                    return;
+                }
+                if (!pat) {
+                    showToast('Please enter your GitHub Personal Access Token (PAT).', 'warning');
+                    return;
+                }
+                if (!visitorPasscode || visitorPasscode.length < 3) {
+                    showToast('Please set a Visitor Passcode (at least 3 characters).', 'warning');
+                    return;
+                }
+
+                // Persist config locally
+                appState.owner = owner;
+                appState.repo = repo;
+                appState.branch = branch;
+                appState.pat = pat;
+                appState.albumTitle = albumTitle;
+                appState.passcode = visitorPasscode;
+
+                localStorage.setItem(STORAGE_KEYS.REPO_OWNER, owner);
+                localStorage.setItem(STORAGE_KEYS.REPO_NAME, repo);
+                localStorage.setItem(STORAGE_KEYS.REPO_BRANCH, branch);
+                localStorage.setItem(STORAGE_KEYS.ADMIN_PAT, pat);
+                syncRepoUI();
+
+                const publishBtn = document.getElementById('publish-vault-btn');
+                const progressBox = document.getElementById('publish-progress-box');
+                const progressBar = document.getElementById('publish-progress-bar');
+                const statusText = document.getElementById('publish-status-text');
+                const percentText = document.getElementById('publish-percent-text');
+
+                publishBtn.disabled = true;
+                progressBox.classList.remove('hidden');
+
+                try {
+                    const pendingPhotos = appState.photos.filter(p => p.pendingBase64);
+                    const totalSteps = pendingPhotos.length + 1;
+                    let completed = 0;
+
+                    for (const photo of pendingPhotos) {
+                        statusText.textContent = `Uploading ${photo.path}...`;
+                        const pct = Math.round((completed / totalSteps) * 100);
+                        progressBar.style.width = `${pct}%`;
+                        percentText.textContent = `${pct}%`;
+
+                        await uploadFileToGitHub(
+                            photo.path,
+                            photo.pendingBase64,
+                            `FlipiX: Add photo ${photo.path}`
+                        );
+
+                        delete photo.pendingBase64;
+                        photo.url = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${photo.path}`;
+                        completed++;
+                    }
+
+                    // Encrypt manifest & commit vault.json
+                    statusText.textContent = 'Encrypting & committing vault.json...';
+                    progressBar.style.width = '90%';
+                    percentText.textContent = '90%';
+
+                    const cleanManifest = {
+                        albumTitle,
+                        photos: appState.photos.map(({ id, path, caption }) => ({ id, path, caption }))
+                    };
+
+                    const encryptedVault = await encryptVaultPayload(cleanManifest, visitorPasscode);
+                    const vaultJsonString = JSON.stringify(encryptedVault, null, 2);
+                    const vaultBase64 = bytesToBase64(new TextEncoder().encode(vaultJsonString));
+
+                    await uploadFileToGitHub(
+                        'vault.json',
+                        vaultBase64,
+                        'FlipiX: Update encrypted photo vault'
+                    );
+
+                    progressBar.style.width = '100%';
+                    percentText.textContent = '100%';
+                    statusText.textContent = 'Published to GitHub!';
+
+                    renderAdminPhotoList();
+                    closeAdminModal();
+                    openFlipbookWorkspace();
+                    showToast('Published to GitHub! Visitors can now unlock with your passcode.', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast(`Publish failed: ${err.message}`, 'error');
+                } finally {
+                    publishBtn.disabled = false;
+                    setTimeout(() => progressBox.classList.add('hidden'), 1500);
+                }
+            });
+
+            function escapeHTML(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+        });
+    </script>
+</body>
+</html>
