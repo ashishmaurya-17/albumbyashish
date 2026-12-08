@@ -26,7 +26,6 @@ interface CloudBackupModalProps {
   onPullGitHubSync: () => Promise<void>;
   onExportEncryptedBackup: () => Promise<void>;
   onImportEncryptedBackup: (file: File) => Promise<void>;
-  onOpenAdmin: () => void;
 }
 
 export function CloudBackupModal({
@@ -42,7 +41,6 @@ export function CloudBackupModal({
   onPullGitHubSync,
   onExportEncryptedBackup,
   onImportEncryptedBackup,
-  onOpenAdmin,
 }: CloudBackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importBusy, setImportBusy] = useState(false);
@@ -181,18 +179,7 @@ export function CloudBackupModal({
 
             {!canGitHubWrite && (
               <p className="text-xs text-[#7A675B]">
-                To push encrypted sync files to your GitHub repo, add your Fine-Grained Token in{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenAdmin();
-                  }}
-                  className="text-[#9E6518] underline underline-offset-2 font-medium cursor-pointer"
-                >
-                  Admin Studio
-                </button>
-                .
+                To push encrypted sync files to your GitHub repo, lock the album and add your Fine-Grained Token via the Admin button on the first page.
               </p>
             )}
           </div>

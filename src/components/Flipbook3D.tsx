@@ -9,13 +9,16 @@ import {
   Download,
   Flower2,
   Share2,
+  UserCheck,
   UserPlus,
 } from 'lucide-react';
 import type { PhotoItem, PhotoTag } from '../types/flipix';
 import {
   BotanicalCorner,
+  BotanicalGarland,
   BotanicalSprigDivider,
   FLORAL_GOLD_WREATH_SRC,
+  WATERCOLOR_CORNER_SRC,
   WATERCOLOR_GARLAND_SRC,
 } from './BotanicalDecor';
 import { LazyPhoto } from './LazyPhoto';
@@ -27,10 +30,12 @@ interface Flipbook3DProps {
   photoTags: Record<string, PhotoTag[]>;
   bookmarkedIds: string[];
   highlightedPerson: string | null;
+  viewerName: string;
   onFlipToLeaf: (leaf: number) => void;
   onInspectPhoto: (photo: PhotoItem, mode: 'tag' | 'download') => void;
   onToggleBookmark: (photoId: string) => void;
   onSharePhoto: (photo: PhotoItem) => void;
+  onIdentifyMyself: () => void;
 }
 
 type FaceData =
@@ -50,13 +55,14 @@ export function Flipbook3D({
   photoTags,
   bookmarkedIds,
   highlightedPerson,
+  viewerName,
   onFlipToLeaf,
   onInspectPhoto,
   onToggleBookmark,
   onSharePhoto,
+  onIdentifyMyself,
 }: Flipbook3DProps) {
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const [dragTilt, setDragTilt] = useState({ rx: 0, ry: 0 });
   const [swipeHint, setSwipeHint] = useState<'left' | 'right' | null>(null);
 
   const leafPairs = useMemo<LeafPair[]>(() => {
@@ -66,7 +72,7 @@ export function Flipbook3D({
         front: {
           type: 'cover',
           title: albumTitle,
-          subtitle: '0 Photos · Open Admin Studio to Add',
+          subtitle: '0 Photos · Open Admin to Add',
         },
         back: {
           type: 'endcover',
@@ -124,10 +130,9 @@ export function Flipbook3D({
     const touch = e.changedTouches[0];
     const dx = touch.screenX - touchStartRef.current.x;
     const dy = touch.screenY - touchStartRef.current.y;
-    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 16) {
-      setSwipeHint(dx < 0 ? 'left' : 'right');
-      const clampedY = Math.max(-5, Math.min(5, dx * 0.04));
-      setDragTilt({ rx: 0, ry: clampedY });
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+      const dir = dx < 0 ? 'left' : 'right';
+      setSwipeHint((prev) => (prev === dir ? prev : dir));
     }
   };
 
@@ -138,7 +143,6 @@ export function Flipbook3D({
     const dy = touch.screenY - touchStartRef.current.y;
     touchStartRef.current = null;
     setSwipeHint(null);
-    setDragTilt({ rx: 0, ry: 0 });
 
     if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
       if (dx < 0) onFlipToLeaf(currentLeaf + 1);
@@ -146,32 +150,49 @@ export function Flipbook3D({
     }
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse') return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setDragTilt({ rx: -ny * 3.2, ry: nx * 4.2 });
-  };
-
-  const handlePointerLeave = () => {
-    setDragTilt({ rx: 0, ry: 0 });
-  };
-
   const renderFace = (faceData: FaceData, isNearVisible: boolean) => {
     if (faceData.type === 'cover') {
       return (
-        <div className="w-full h-full cover-ivory-silk p-6 sm:p-9 flex flex-col items-center justify-center text-center relative">
+        <div className="w-full h-full cover-ivory-silk p-6 sm:p-9 flex flex-col items-center justify-center text-center relative overflow-hidden">
           {/* Double Burnished Gold Embossed Foil Rules */}
           <div className="absolute inset-3.5 sm:inset-5 border border-[#C6923F]/45 rounded-xl pointer-events-none" />
           <div className="absolute inset-5 sm:inset-7 border border-[#C96D7E]/25 rounded-lg pointer-events-none" />
 
-          {/* Corner Gold Filigree */}
-          <BotanicalCorner className="pointer-events-none absolute top-4 left-4 w-16 h-16 sm:w-20 sm:h-20 text-[#B87D28]/45" />
+          {/* Lush Watercolor Rose Corners on Silk Cover */}
+          <img
+            src={WATERCOLOR_CORNER_SRC}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="pointer-events-none select-none absolute -top-2 -left-2 w-24 h-24 sm:w-32 sm:h-32 object-contain mix-blend-multiply opacity-75"
+          />
+          <img
+            src={WATERCOLOR_CORNER_SRC}
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            style={{ transform: 'scale(-1, -1)' }}
+            className="pointer-events-none select-none absolute -bottom-2 -right-2 w-24 h-24 sm:w-32 sm:h-32 object-contain mix-blend-multiply opacity-75"
+          />
+
+          {/* Four-Corner Gold & Blush Filigree */}
+          <BotanicalCorner className="pointer-events-none absolute top-4 left-4 w-14 h-14 sm:w-18 sm:h-18 text-[#B87D28]/45" />
+          <BotanicalCorner
+            flipX
+            className="pointer-events-none absolute top-4 right-4 w-14 h-14 sm:w-18 sm:h-18 text-[#C96D7E]/38"
+          />
+          <BotanicalCorner
+            flipY
+            className="pointer-events-none absolute bottom-4 left-4 w-14 h-14 sm:w-18 sm:h-18 text-[#C96D7E]/38"
+          />
           <BotanicalCorner
             flipX
             flipY
-            className="pointer-events-none absolute bottom-4 right-4 w-16 h-16 sm:w-20 sm:h-20 text-[#C96D7E]/40"
+            className="pointer-events-none absolute bottom-4 right-4 w-14 h-14 sm:w-18 sm:h-18 text-[#B87D28]/45"
           />
 
           {/* Watercolor Floral Wreath Crest Framing the Title */}
@@ -186,7 +207,7 @@ export function Flipbook3D({
               className="absolute inset-0 w-full h-full object-contain mix-blend-multiply select-none pointer-events-none opacity-95"
             />
             <span className="relative text-[10px] font-mono tracking-[0.26em] text-[#9E6820] mb-1.5">
-              Heirloom Edition
+              Family Keepsake
             </span>
             <h2 className="relative font-serif text-2xl sm:text-3xl font-semibold text-[#231B18] leading-tight text-balance">
               {faceData.title}
@@ -207,9 +228,24 @@ export function Flipbook3D({
 
     if (faceData.type === 'endcover') {
       return (
-        <div className="w-full h-full cover-ivory-silk p-6 sm:p-10 flex flex-col items-center justify-center text-center relative">
+        <div className="w-full h-full cover-ivory-silk p-6 sm:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden">
           <div className="absolute inset-4 border border-[#C6923F]/40 rounded-xl pointer-events-none" />
           <div className="absolute inset-6 border border-[#C96D7E]/20 rounded-lg pointer-events-none" />
+
+          <BotanicalCorner className="pointer-events-none absolute top-4 left-4 w-14 h-14 text-[#B87D28]/40" />
+          <BotanicalCorner
+            flipX
+            className="pointer-events-none absolute top-4 right-4 w-14 h-14 text-[#C96D7E]/35"
+          />
+          <BotanicalCorner
+            flipY
+            className="pointer-events-none absolute bottom-4 left-4 w-14 h-14 text-[#C96D7E]/35"
+          />
+          <BotanicalCorner
+            flipX
+            flipY
+            className="pointer-events-none absolute bottom-4 right-4 w-14 h-14 text-[#B87D28]/40"
+          />
 
           <Flower2 className="w-7 h-7 text-[#C96D7E] mb-3" />
           <h3 className="font-serif italic text-2xl sm:text-3xl text-[#231B18]">
@@ -239,9 +275,18 @@ export function Flipbook3D({
       tags.some((t) => t.name.toLowerCase() === highlightedPerson.toLowerCase());
 
     return (
-      <div className="w-full h-full page-cotton-paper p-3.5 sm:p-5 flex flex-col justify-between relative">
-        {/* Subtle Gold Corner Accent on Cotton Page */}
-        <BotanicalCorner className="pointer-events-none absolute top-1 left-1 w-10 h-10 text-[#B87D28]/20" />
+      <div className="w-full h-full page-cotton-paper p-3.5 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+        {/* Delicate Botanical Gold & Blush Corner Filigree on Cotton Paper */}
+        <BotanicalCorner className="pointer-events-none absolute top-1 left-1 w-11 h-11 text-[#B87D28]/25" />
+        <BotanicalCorner
+          flipX
+          className="pointer-events-none absolute top-1 right-1 w-11 h-11 text-[#C96D7E]/22"
+        />
+        <BotanicalCorner
+          flipX
+          flipY
+          className="pointer-events-none absolute bottom-1 right-1 w-10 h-10 text-[#B87D28]/22"
+        />
 
         {/* Recessed Museum Mat Photo Frame */}
         <div
@@ -276,20 +321,61 @@ export function Flipbook3D({
                 ))}
               </div>
             )}
+          </div>
+        </div>
 
-            {/* Floating Ivory-Glass Quick Action Bar */}
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute top-2 right-2 flex items-center gap-1 bg-white/92 backdrop-blur-md border border-[#E8DDD0] rounded-xl p-1 shadow-sm"
+        {/* Clean Unboxed Editorial Metadata & Action Footer (Below Photo — Zero Overlay) */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="pt-2 px-0.5 flex flex-col gap-1.5"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-serif font-medium text-[#231B18] truncate">
+              {photo.caption || `Memory #${pageNum}`}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] text-[#8A7566] tabular-nums">
+              <span>p. {pageNum}</span>
+              {photo.takenAt && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{photo.takenAt}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#7A675B]">
+            <button
+              type="button"
+              onClick={() => onInspectPhoto(photo, 'tag')}
+              className="truncate text-left hover:text-[#B87D28] transition-colors cursor-pointer"
             >
+              {tags.length > 0
+                ? `Tagged: ${tags.map((t) => t.name).join(' · ')}`
+                : 'Tap to tag someone in this photo'}
+            </button>
+          </div>
+
+          {/* Photo Controls Bar Seated Directly Inside the Page Footer */}
+          <div className="pt-1.5 border-t border-[#EFE5D8] flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1 min-w-0">
               <button
                 type="button"
-                onClick={() => onInspectPhoto(photo, 'tag')}
-                aria-label={`Tag your name or identify people in ${photo.caption}`}
-                title="Identify yourself / Tag people"
-                className="min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg text-[#4B3D35] hover:bg-[#FBF3E5] hover:text-[#9E6518] transition-colors cursor-pointer"
+                onClick={onIdentifyMyself}
+                aria-label={
+                  viewerName
+                    ? `Identified as ${viewerName} — tap to update your name`
+                    : 'Identify myself to tag photos with one tap'
+                }
+                title={viewerName ? `Identified as ${viewerName}` : 'Identify Myself'}
+                className={`min-h-[34px] px-2.5 inline-flex items-center gap-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap truncate max-w-[138px] ${
+                  viewerName
+                    ? 'bg-[#FDF1F3] text-[#A8485C] hover:bg-[#F9E3E7]'
+                    : 'bg-gradient-to-r from-[#C08632] to-[#A66E1E] text-white hover:from-[#CC923D] hover:to-[#B57924]'
+                }`}
               >
-                <UserPlus className="w-4 h-4" />
+                <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{viewerName ? viewerName : 'Identify Myself'}</span>
               </button>
 
               <button
@@ -297,9 +383,22 @@ export function Flipbook3D({
                 onClick={() => onInspectPhoto(photo, 'download')}
                 aria-label={`Download ${photo.caption}`}
                 title="Download photo"
-                className="min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg text-[#4B3D35] hover:bg-[#FBF3E5] hover:text-[#9E6518] transition-colors cursor-pointer"
+                className="min-h-[34px] px-2 inline-flex items-center gap-1 rounded-lg text-[11px] font-medium text-[#4B3D35] bg-[#FAF4EC] hover:bg-[#F3E7D7] hover:text-[#9E6518] transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>Download</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onInspectPhoto(photo, 'tag')}
+                aria-label={`Tag people in ${photo.caption}`}
+                title="Tag people in this photo"
+                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#4B3D35] hover:bg-[#FBF3E5] hover:text-[#9E6518] transition-colors cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
               </button>
 
               <button
@@ -312,13 +411,13 @@ export function Flipbook3D({
                 }
                 aria-pressed={isBookmarked}
                 title={isBookmarked ? 'Bookmarked' : 'Bookmark memory'}
-                className={`min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                className={`min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                   isBookmarked
                     ? 'text-[#C96D7E] bg-[#FDF1F3]'
                     : 'text-[#4B3D35] hover:bg-[#FAF4EC]'
                 }`}
               >
-                <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
+                <Bookmark className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`} />
               </button>
 
               <button
@@ -326,43 +425,11 @@ export function Flipbook3D({
                 onClick={() => onSharePhoto(photo)}
                 aria-label={`Share ${photo.caption}`}
                 title="Share this page"
-                className="min-h-[36px] min-w-[36px] sm:min-h-[34px] sm:min-w-[34px] flex items-center justify-center rounded-lg text-[#4B3D35] hover:bg-[#FAF4EC] hover:text-[#B87D28] transition-colors cursor-pointer"
+                className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-[#4B3D35] hover:bg-[#FAF4EC] hover:text-[#B87D28] transition-colors cursor-pointer"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-3.5 h-3.5" />
               </button>
             </div>
-          </div>
-        </div>
-
-        {/* Clean Unboxed Editorial Metadata Footer */}
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className="pt-2.5 px-1 flex flex-col gap-0.5"
-        >
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-serif font-medium text-[#231B18] truncate">
-              {photo.caption || `Memory #${pageNum}`}
-            </span>
-            <span className="font-mono text-[11px] text-[#8A7566] shrink-0 tabular-nums">
-              p. {pageNum}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#7A675B]">
-            <button
-              type="button"
-              onClick={() => onInspectPhoto(photo, 'tag')}
-              className="truncate text-left hover:text-[#B87D28] transition-colors cursor-pointer"
-            >
-              {tags.length > 0
-                ? `Tagged: ${tags.map((t) => t.name).join(' · ')}`
-                : 'Tap to identify yourself in this photo'}
-            </button>
-            {photo.takenAt && (
-              <span className="font-mono text-[10px] shrink-0 text-[#998678]">
-                {photo.takenAt}
-              </span>
-            )}
           </div>
         </div>
       </div>
@@ -374,32 +441,35 @@ export function Flipbook3D({
       aria-label="Interactive 3D Ivory Silk Photo Flipbook"
       className="w-full flex flex-col items-center"
     >
-      {/* 3D Book Stage */}
+      {/* Top Watercolor Floral Arch Framing the 3D Book */}
+      <BotanicalGarland className="w-full max-w-md h-12 sm:h-16 -mb-1" />
+
+      {/* 3D Book Stage (Windowed to ±2 leaves for silky 60fps with 35+ photos) */}
       <div
         className="book-scene w-full flex items-center justify-center relative"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
       >
-        <div
-          className="book-stage"
-          style={{
-            transform: `rotateX(${dragTilt.rx}deg) rotateY(${dragTilt.ry}deg)`,
-          }}
-        >
+        <div className="book-stage">
           <div className="book-spine-shadow" />
 
           {leafPairs.map((pair, leafIdx) => {
+            // Virtualize 3D leaves: keep only current spread + immediate prev/next leaves in DOM
+            if (leafIdx < currentLeaf - 2 || leafIdx > currentLeaf + 1) {
+              return null;
+            }
+
             const isFlipped = leafIdx < currentLeaf;
             const zIndex = isFlipped ? leafIdx + 1 : totalLeaves - leafIdx;
-            const isNearVisible = Math.abs(leafIdx - currentLeaf) <= 1;
+            const isActiveLeaf = leafIdx === currentLeaf || leafIdx === currentLeaf - 1;
 
             return (
               <div
                 key={`leaf-${leafIdx}`}
-                className={`book-leaf ${isFlipped ? 'flipped' : ''}`}
+                className={`book-leaf ${isFlipped ? 'flipped' : ''} ${
+                  isActiveLeaf ? 'leaf-active' : ''
+                }`}
                 style={{ zIndex }}
                 onClick={() => {
                   if (leafIdx === currentLeaf) {
@@ -410,10 +480,10 @@ export function Flipbook3D({
                 }}
               >
                 <div className="leaf-face leaf-front bg-[#FFFDF9] border border-[#E6D9C9]">
-                  {renderFace(pair.front, isNearVisible)}
+                  {renderFace(pair.front, isActiveLeaf)}
                 </div>
                 <div className="leaf-face leaf-back bg-[#FFFDF9] border border-[#E6D9C9]">
-                  {renderFace(pair.back, isNearVisible)}
+                  {renderFace(pair.back, isActiveLeaf)}
                 </div>
               </div>
             );
@@ -527,10 +597,13 @@ export function Flipbook3D({
                   : 'border-[#E6DACB] hover:border-[#B87D28]/60'
               }`}
             >
-              <LazyPhoto
+              <img
                 src={photo.url}
                 alt={`Thumbnail page ${idx + 1}`}
-                objectFit="cover"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover select-none"
               />
             </button>
           );

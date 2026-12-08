@@ -1,19 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   CheckCircle2,
   Cloud,
+  Flower2,
   Info,
   Lock,
   Maximize,
   Minimize,
   Share2,
-  UploadCloud,
-  UserCheck,
+  X,
   XCircle,
 } from 'lucide-react';
 import { AdminStudioModal } from './components/AdminStudioModal';
-import { AmbientBotanicalCanvas, BotanicalSprigDivider } from './components/BotanicalDecor';
+import { AmbientBotanicalCanvas, BotanicalGarland, BotanicalSprigDivider } from './components/BotanicalDecor';
 import { CloudBackupModal } from './components/CloudBackupModal';
 import { Flipbook3D } from './components/Flipbook3D';
 import { InsightsDashboard } from './components/InsightsDashboard';
@@ -45,9 +46,9 @@ import { createSampleBotanicalAlbum } from './utils/sampleAlbum';
 const SYNC_FILE_PATH = 'sync/progress-vault.json';
 
 export default function App() {
-  // Scroll position for botanical parallax & scroll progress ribbon
-  const [scrollY, setScrollY] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  // Zero-rerender scroll progress ribbon ref + petal animation pause toggle
+  const scrollBarRef = useRef<HTMLDivElement>(null);
+  const [petalsPaused, setPetalsPaused] = useState(false);
 
   // GitHub Repo & Auth State
   const [repoConfig, setRepoConfig] = useState<RepoConfig>(() => detectGitHubRepo());
@@ -87,6 +88,7 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [insightsOpen, setInsightsOpen] = useState(false);
   const [sharePhoto, setSharePhoto] = useState<PhotoItem | null>(null);
   const [inspectTarget, setInspectTarget] = useState<{
     photo: PhotoItem;
@@ -120,19 +122,20 @@ export default function App() {
     document.documentElement.classList.remove('dark');
   }, []);
 
-  // Passive scroll listener for parallax + progress ribbon
+  // Zero-rerender passive scroll listener updating only the 2px hairline DOM transform
   useEffect(() => {
     let rafId = 0;
     const onScroll = () => {
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
-        const y = window.scrollY;
+        const el = scrollBarRef.current;
+        if (!el) return;
         const maxScroll = Math.max(
           document.documentElement.scrollHeight - window.innerHeight,
           1
         );
-        setScrollY(y);
-        setScrollProgress(Math.min(100, Math.round((y / maxScroll) * 100)));
+        const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        el.style.transform = `scaleX(${ratio})`;
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -278,7 +281,7 @@ export default function App() {
 
   // Keyboard Navigation
   useEffect(() => {
-    if (!isUnlocked || adminOpen || backupOpen || shareOpen || inspectTarget) return;
+    if (!isUnlocked || adminOpen || backupOpen || shareOpen || insightsOpen || inspectTarget) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -295,11 +298,22 @@ export default function App() {
     adminOpen,
     backupOpen,
     shareOpen,
+    insightsOpen,
     inspectTarget,
     currentLeaf,
     totalLeaves,
     handleFlipToLeaf,
   ]);
+
+  // Close Insights overlay on Escape
+  useEffect(() => {
+    if (!insightsOpen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInsightsOpen(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [insightsOpen]);
 
   // Save Repo Config
   const handleSaveRepoConfig = (config: RepoConfig) => {
@@ -460,6 +474,7 @@ export default function App() {
     setIsUnlocked(false);
     setPasscode('');
     setHighlightedPerson(null);
+    setInsightsOpen(false);
     showToast('Album locked securely.', 'info');
   };
 
@@ -839,6 +854,16 @@ export default function App() {
     );
   };
 
+  const handleTogglePetals = () => {
+    setPetalsPaused((prev) => {
+      const next = !prev;
+      setSrAnnouncement(
+        next ? 'Falling petal animations paused' : 'Falling petal animations resumed'
+      );
+      return next;
+    });
+  };
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
@@ -849,6 +874,7 @@ export default function App() {
 
   const jumpToPhotoIndex = (photoIndex: number) => {
     const targetLeaf = Math.floor((photoIndex + 2) / 2);
+    setInsightsOpen(false);
     handleFlipToLeaf(targetLeaf);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -867,7 +893,7 @@ export default function App() {
       </div>
 
       {/* Lush Watercolor Florals & Drifting Petals Atmosphere */}
-      <AmbientBotanicalCanvas scrollY={scrollY} />
+      <AmbientBotanicalCanvas petalsPaused={petalsPaused} />
 
       {/* Toast Notification Stack */}
       <div
@@ -907,15 +933,15 @@ export default function App() {
       {/* 1. LOCK SCREEN OR 2. MAIN FLIPBOOK WORKSPACE */}
       {!isUnlocked ? (
         <LockScreen
-          repoConfig={repoConfig}
           albumTitle={albumTitle}
-          onSaveRepoConfig={handleSaveRepoConfig}
           onUnlock={handleUnlockVault}
           onOpenAdmin={() => setAdminOpen(true)}
           onOpenSampleAlbum={handleOpenSampleAlbum}
           unlockError={unlockError}
           isUnlocking={isUnlocking}
           shakeKey={shakeKey}
+          petalsPaused={petalsPaused}
+          onTogglePetals={handleTogglePetals}
         />
       ) : (
         <div className="relative z-10 flex flex-col min-h-screen">
@@ -941,12 +967,13 @@ export default function App() {
                 >
                   Flipbook
                 </a>
-                <a
-                  href="#album-insights"
-                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0"
+                <button
+                  type="button"
+                  onClick={() => setInsightsOpen(true)}
+                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Insights
-                </a>
+                </button>
                 <button
                   type="button"
                   onClick={() => setBackupOpen(true)}
@@ -966,8 +993,33 @@ export default function App() {
                 </button>
               </nav>
 
-              {/* Zone 3: Single Primary Action */}
-              <div className="flex items-center shrink-0">
+              {/* Zone 3: Botanical Petal Toggle + Lock Action */}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleTogglePetals}
+                  aria-pressed={petalsPaused}
+                  aria-label={
+                    petalsPaused
+                      ? 'Resume falling petal animations'
+                      : 'Pause falling petal animations'
+                  }
+                  title={petalsPaused ? 'Resume falling petals' : 'Pause falling petals'}
+                  className={`relative min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                    petalsPaused
+                      ? 'border-[#E6DACB] bg-[#F8F3EC] text-[#9A8577]'
+                      : 'border-[#EBD6DA] bg-[#FFF8F9] text-[#C96D7E] hover:border-[#C96D7E]/70'
+                  }`}
+                >
+                  <Flower2 className="w-4 h-4" />
+                  {petalsPaused && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute w-5 h-[1.5px] bg-[#9A8577] rotate-45 rounded-full"
+                    />
+                  )}
+                </button>
+
                 <button
                   type="button"
                   onClick={handleLockVault}
@@ -982,26 +1034,21 @@ export default function App() {
             {/* Subtle Scroll-Reactive Gold & Blush Progress Hairline */}
             <div aria-hidden="true" className="h-[2px] w-full bg-transparent overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#B87D28] via-[#C96D7E] to-[#D9A14A] transition-transform duration-150 origin-left"
-                style={{ transform: `scaleX(${scrollProgress / 100})` }}
+                ref={scrollBarRef}
+                className="h-full bg-gradient-to-r from-[#B87D28] via-[#C96D7E] to-[#D9A14A] origin-left"
+                style={{ transform: 'scaleX(0)' }}
               />
             </div>
           </header>
 
-          {/* Workspace Studio Toolbar */}
+          {/* Workspace Studio Toolbar (Light & Clean — No Admin Studio here) */}
           <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#231B18] truncate">
                 {albumTitle}
               </h1>
               <p className="text-xs text-[#736156] flex flex-wrap items-center gap-1.5 tabular-nums mt-0.5">
-                <span>{photos.length} Photos</span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {isSampleMode
-                    ? 'Royal Floral Sample'
-                    : `${repoConfig.owner}/${repoConfig.repo}`}
-                </span>
+                <span>{photos.length} Memories</span>
                 {viewerName && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -1012,6 +1059,15 @@ export default function App() {
             </div>
 
             <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setInsightsOpen(true)}
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DFCCA8] bg-[#FBF5EA] hover:bg-[#F5EAD6] text-xs font-semibold text-[#8A5A16] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <BarChart3 className="w-4 h-4 text-[#B87D28]" />
+                <span>Insights &amp; Search</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setBackupOpen(true)}
@@ -1040,15 +1096,6 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setAdminOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DFCCA8] bg-[#FBF5EA] hover:bg-[#F5EAD6] text-xs font-semibold text-[#8A5A16] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <UploadCloud className="w-4 h-4" />
-                <span>Admin Studio</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
                 className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E6DACB] bg-white/90 text-[#5E4E44] hover:border-[#B87D28]/60 transition-colors cursor-pointer"
@@ -1062,34 +1109,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Gentle Self-Identification Prompt Bar */}
-          {!viewerName && (
-            <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-white/85 backdrop-blur-md border border-[#EAE0D4] text-xs shadow-[0_6px_20px_rgba(88,62,44,0.04)]">
-                <div className="flex items-center gap-2 text-[#4A3C34]">
-                  <UserCheck className="w-4 h-4 text-[#C96D7E] shrink-0" />
-                  <span>
-                    Visiting this album? Identify yourself to tag photos with one tap and appear in collaborative tracking.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSharePhoto(null);
-                    setShareOpen(true);
-                  }}
-                  className="self-start sm:self-auto min-h-[36px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer"
-                >
-                  Identify Myself
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Main Interactive Ivory Silk 3D Flipbook Arena */}
+          {/* Main Interactive Ivory Silk 3D Flipbook Arena (Lightweight — Insights loads only on click) */}
           <main
             id="flipbook-arena"
-            className="flex-1 flex flex-col items-center px-3 sm:px-6 pt-5 pb-8"
+            className="flex-1 flex flex-col items-center px-3 sm:px-6 pt-3 pb-10"
           >
             <Flipbook3D
               albumTitle={albumTitle}
@@ -1098,6 +1121,7 @@ export default function App() {
               photoTags={photoTags}
               bookmarkedIds={bookmarkedIds}
               highlightedPerson={highlightedPerson}
+              viewerName={viewerName}
               onFlipToLeaf={handleFlipToLeaf}
               onInspectPhoto={(photo, mode) => setInspectTarget({ photo, mode })}
               onToggleBookmark={handleToggleBookmark}
@@ -1105,29 +1129,70 @@ export default function App() {
                 setSharePhoto(photo);
                 setShareOpen(true);
               }}
+              onIdentifyMyself={() => {
+                setSharePhoto(null);
+                setShareOpen(true);
+              }}
             />
 
-            {/* Real-Time Data Visualization, Search & Collaborative Activity */}
-            <InsightsDashboard
-              photos={photos}
-              photoTags={photoTags}
-              viewedPhotoIds={viewedPhotoIds}
-              photoViewCounts={photoViewCounts}
-              bookmarkedIds={bookmarkedIds}
-              activityLog={activityLog}
-              highlightedPerson={highlightedPerson}
-              onSelectPersonFilter={setHighlightedPerson}
-              onJumpToPhotoIndex={jumpToPhotoIndex}
-            />
+            {/* Soft Mirrored Floral Garland Beneath the Album */}
+            <BotanicalGarland flipY className="w-full max-w-lg h-14 sm:h-20 mt-4 opacity-90" />
           </main>
 
           {/* Quiet Editorial Footer */}
           <footer className="border-t border-[#EAE0D4] bg-[#FAF5EC]/70 py-6 px-4 text-center text-xs text-[#7D6B5E] space-y-2">
             <BotanicalSprigDivider className="mx-auto w-32 h-4 text-[#B87D28]/45" />
             <p>
-              FlipiX Royal Floral Vault · Client-Side AES-256-GCM Encryption · Hosted &amp; Stored on GitHub
+              {albumTitle} · Private Family Memory Book
             </p>
           </footer>
+        </div>
+      )}
+
+      {/* ON-DEMAND INSIGHTS & LIVE ACTIVITY MODAL (Mounted ONLY when opened) */}
+      {insightsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Album Insights and Live Activity"
+          className="fixed inset-0 z-[55] bg-[#231B18]/45 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto"
+          onClick={() => setInsightsOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-5xl max-h-[90vh] bg-[#FDFBF7] border border-[#EAE0D4] rounded-3xl shadow-[0_28px_80px_rgba(62,42,30,0.24)] overflow-hidden flex flex-col animate-scale-in my-auto"
+          >
+            <div className="px-5 sm:px-6 py-3.5 bg-[#FCF8F2] border-b border-[#EFE6DA] flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 text-[#B87D28]" />
+                <span className="font-serif text-base sm:text-lg font-semibold text-[#231B18]">
+                  Album Insights &amp; Search
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInsightsOpen(false)}
+                aria-label="Close album insights"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#736156] hover:bg-[#F3E9DD] transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto flex-1">
+              <InsightsDashboard
+                photos={photos}
+                photoTags={photoTags}
+                viewedPhotoIds={viewedPhotoIds}
+                photoViewCounts={photoViewCounts}
+                bookmarkedIds={bookmarkedIds}
+                activityLog={activityLog}
+                highlightedPerson={highlightedPerson}
+                onSelectPersonFilter={setHighlightedPerson}
+                onJumpToPhotoIndex={jumpToPhotoIndex}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -1175,7 +1240,6 @@ export default function App() {
         onPullGitHubSync={handlePullGitHubSync}
         onExportEncryptedBackup={handleExportEncryptedBackup}
         onImportEncryptedBackup={handleImportEncryptedBackup}
-        onOpenAdmin={() => setAdminOpen(true)}
       />
 
       <AdminStudioModal
@@ -1187,6 +1251,7 @@ export default function App() {
         photos={photos}
         photoTags={photoTags}
         onClose={() => setAdminOpen(false)}
+        onSaveRepoConfig={handleSaveRepoConfig}
         onLoadExistingVault={handleAdminLoadExisting}
         onPublishVault={handleAdminPublishVault}
         onToast={showToast}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 export const WATERCOLOR_CORNER_SRC =
   '/src/assets/images/watercolor_rose_corner_1796701285220.jpg';
@@ -43,24 +43,24 @@ export function BotanicalCorner({
         stroke="currentColor"
         strokeWidth="1"
         fill="currentColor"
-        fillOpacity="0.14"
+        fillOpacity="0.16"
       />
       <path
         d="M52 46 C42 28, 52 14, 68 18 C66 32, 60 40, 52 46 Z"
         stroke="currentColor"
         strokeWidth="1"
         fill="currentColor"
-        fillOpacity="0.12"
+        fillOpacity="0.14"
       />
       <path
         d="M42 64 C56 68, 70 60, 74 48 C60 46, 48 54, 42 64 Z"
         stroke="currentColor"
         strokeWidth="1"
         fill="currentColor"
-        fillOpacity="0.12"
+        fillOpacity="0.14"
       />
-      <circle cx="84" cy="24" r="2.8" fill="currentColor" opacity="0.55" />
-      <circle cx="24" cy="84" r="2.2" fill="currentColor" opacity="0.45" />
+      <circle cx="84" cy="24" r="2.8" fill="currentColor" opacity="0.58" />
+      <circle cx="24" cy="84" r="2.2" fill="currentColor" opacity="0.48" />
     </svg>
   );
 }
@@ -107,16 +107,26 @@ export function BotanicalSprigDivider({ className = '' }: { className?: string }
   );
 }
 
-export function BotanicalGarland({ className = '' }: { className?: string }) {
+export function BotanicalGarland({
+  className = '',
+  flipY = false,
+}: {
+  className?: string;
+  flipY?: boolean;
+}) {
   return (
-    <div aria-hidden="true" className={`pointer-events-none select-none overflow-hidden ${className}`}>
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none select-none overflow-hidden ${className}`}
+    >
       <img
         src={WATERCOLOR_GARLAND_SRC}
         alt=""
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className="w-full h-full object-contain mix-blend-multiply opacity-90"
+        style={flipY ? { transform: 'scaleY(-1)' } : undefined}
+        className="w-full h-full object-contain mix-blend-multiply opacity-95"
       />
     </div>
   );
@@ -128,78 +138,48 @@ interface PetalSpec {
   delay: string;
   duration: string;
   color: string;
+  variant: 'rose' | 'blossom';
   reverse?: boolean;
 }
 
 const FLOATING_PETALS: PetalSpec[] = [
-  { left: '6%', size: 'w-4 h-4', delay: '0s', duration: '17s', color: 'text-[#E5A0AE]/55' },
-  { left: '16%', size: 'w-3.5 h-3.5', delay: '3.2s', duration: '21s', color: 'text-[#DFB678]/45', reverse: true },
-  { left: '28%', size: 'w-5 h-5', delay: '7.5s', duration: '19s', color: 'text-[#F0BDC7]/60' },
-  { left: '42%', size: 'w-3 h-3', delay: '2.1s', duration: '23s', color: 'text-[#D68798]/45', reverse: true },
-  { left: '58%', size: 'w-4 h-4', delay: '5.8s', duration: '18s', color: 'text-[#EAB3BE]/55' },
-  { left: '72%', size: 'w-3.5 h-3.5', delay: '9.4s', duration: '22s', color: 'text-[#D8AF6F]/45', reverse: true },
-  { left: '84%', size: 'w-5 h-5', delay: '1.4s', duration: '20s', color: 'text-[#EDB8C3]/60' },
-  { left: '93%', size: 'w-3.5 h-3.5', delay: '6.3s', duration: '19s', color: 'text-[#D68798]/45', reverse: true },
+  { left: '6%', size: 'w-4 h-4', delay: '0s', duration: '17s', color: 'text-[#E598A8]/65', variant: 'rose' },
+  { left: '16%', size: 'w-5 h-5', delay: '4.5s', duration: '21s', color: 'text-[#F1BCC8]/70', variant: 'blossom', reverse: true },
+  { left: '28%', size: 'w-4 h-4', delay: '2.1s', duration: '19s', color: 'text-[#DFB678]/55', variant: 'rose' },
+  { left: '41%', size: 'w-5 h-5', delay: '7.2s', duration: '18s', color: 'text-[#E7A3B2]/65', variant: 'blossom', reverse: true },
+  { left: '54%', size: 'w-4 h-4', delay: '1.2s', duration: '22s', color: 'text-[#F4C9D2]/70', variant: 'rose' },
+  { left: '66%', size: 'w-5 h-5', delay: '6.0s', duration: '20s', color: 'text-[#DCAC66]/52', variant: 'blossom', reverse: true },
+  { left: '78%', size: 'w-4 h-4', delay: '3.2s', duration: '18s', color: 'text-[#EDB8C3]/65', variant: 'rose' },
+  { left: '89%', size: 'w-4 h-4', delay: '8.4s', duration: '21s', color: 'text-[#DF94A5]/60', variant: 'blossom', reverse: true },
+  { left: '95%', size: 'w-3.5 h-3.5', delay: '5.1s', duration: '19s', color: 'text-[#E598A8]/60', variant: 'rose' },
 ];
 
 /**
- * Lush watercolor floral corner bouquets + GPU-composited drifting blush petals
- * reacting gently to scroll and pointer movement.
+ * Rich watercolor floral bouquets, cascading garden arches, and GPU-composited
+ * drifting rose & blossom petals with zero React re-renders during scroll/hover.
  */
-export function AmbientBotanicalCanvas({ scrollY }: { scrollY: number }) {
-  const [pointerShift, setPointerShift] = useState({ x: 0, y: 0 });
-
-  useEffect(() => {
-    let rafId = 0;
-    const onPointer = (e: PointerEvent) => {
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const nx = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 16;
-        const ny = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 12;
-        setPointerShift({ x: nx, y: ny });
-      });
-    };
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('pointermove', onPointer);
-    };
-  }, []);
-
-  const parallaxOffset = Math.min(scrollY * 0.12, 110);
-
+export const AmbientBotanicalCanvas = React.memo(function AmbientBotanicalCanvas({
+  petalsPaused = false,
+}: {
+  petalsPaused?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+      style={{ contain: 'strict' }}
     >
-      {/* Sunlit Royal Ivory & Blush Watercolor Washes */}
+      {/* Sunlit Royal Ivory & Blush Watercolor Washes (Zero-blur pure radial gradients for 60fps) */}
       <div
-        className="absolute -top-28 -left-24 w-[480px] h-[480px] rounded-full bg-[#F8E2E6]/65 blur-3xl transition-transform duration-500 ease-out"
+        className="absolute inset-0"
         style={{
-          transform: `translate3d(${pointerShift.x * 0.55}px, ${-parallaxOffset * 0.35 + pointerShift.y * 0.45}px, 0)`,
-        }}
-      />
-      <div
-        className="absolute top-1/3 -right-28 w-[440px] h-[440px] rounded-full bg-[#F7E9D2]/60 blur-3xl transition-transform duration-500 ease-out"
-        style={{
-          transform: `translate3d(${-pointerShift.x * 0.45}px, ${parallaxOffset * 0.3 - pointerShift.y * 0.35}px, 0)`,
-        }}
-      />
-      <div
-        className="absolute -bottom-28 left-1/4 w-[460px] h-[460px] rounded-full bg-[#F7E5E9]/55 blur-3xl transition-transform duration-500 ease-out"
-        style={{
-          transform: `translate3d(${pointerShift.x * 0.35}px, ${-parallaxOffset * 0.2}px, 0)`,
+          background:
+            'radial-gradient(circle at 12% 10%, rgba(248, 222, 228, 0.58) 0%, transparent 44%), radial-gradient(circle at 88% 36%, rgba(247, 231, 206, 0.52) 0%, transparent 42%), radial-gradient(circle at 28% 92%, rgba(247, 225, 230, 0.5) 0%, transparent 45%)',
         }}
       />
 
-      {/* Lush Watercolor Corner Bouquets (blended cleanly onto ivory canvas) */}
-      <div
-        className="absolute -top-4 -left-4 w-56 h-56 sm:w-80 sm:h-80 lg:w-96 lg:h-96 opacity-85 transition-transform duration-300 ease-out"
-        style={{
-          transform: `translate3d(${pointerShift.x * 0.3}px, ${-parallaxOffset * 0.22}px, 0)`,
-        }}
-      >
+      {/* Lush Watercolor Corner & Side Floral Bouquets */}
+      <div className="absolute -top-4 -left-4 w-56 h-56 sm:w-80 sm:h-80 lg:w-[25rem] lg:h-[25rem] opacity-90">
         <img
           src={WATERCOLOR_CORNER_SRC}
           alt=""
@@ -211,10 +191,23 @@ export function AmbientBotanicalCanvas({ scrollY }: { scrollY: number }) {
       </div>
 
       <div
-        className="absolute -top-3 -right-4 w-44 h-44 sm:w-64 sm:h-64 lg:w-80 lg:h-80 opacity-75 transition-transform duration-300 ease-out"
-        style={{
-          transform: `translate3d(${-pointerShift.x * 0.25}px, ${parallaxOffset * 0.2}px, 0) scaleX(-1)`,
-        }}
+        className="absolute -top-3 -right-4 w-48 h-48 sm:w-72 sm:h-72 lg:w-96 lg:h-96 opacity-85"
+        style={{ transform: 'scaleX(-1)' }}
+      >
+        <img
+          src={WATERCOLOR_CORNER_SRC}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain mix-blend-multiply select-none"
+        />
+      </div>
+
+      {/* Mid-Side Soft Floral Sprays for Richer Garden Depth on Larger Screens */}
+      <div
+        className="hidden xl:block absolute top-1/2 -left-16 -translate-y-1/2 w-56 h-56 opacity-45"
+        style={{ transform: 'translateY(-50%) rotate(-35deg)' }}
       >
         <img
           src={WATERCOLOR_CORNER_SRC}
@@ -227,10 +220,23 @@ export function AmbientBotanicalCanvas({ scrollY }: { scrollY: number }) {
       </div>
 
       <div
-        className="hidden sm:block absolute -bottom-6 -right-6 w-64 h-64 lg:w-80 lg:h-80 opacity-80 transition-transform duration-300 ease-out"
-        style={{
-          transform: `translate3d(${-pointerShift.x * 0.25}px, ${-parallaxOffset * 0.15}px, 0) rotate(180deg)`,
-        }}
+        className="hidden xl:block absolute top-1/2 -right-16 -translate-y-1/2 w-56 h-56 opacity-45"
+        style={{ transform: 'translateY(-50%) scaleX(-1) rotate(-35deg)' }}
+      >
+        <img
+          src={WATERCOLOR_CORNER_SRC}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-contain mix-blend-multiply select-none"
+        />
+      </div>
+
+      {/* Bottom Floral Bouquets */}
+      <div
+        className="absolute -bottom-8 -right-8 w-48 h-48 sm:w-72 sm:h-72 lg:w-96 lg:h-96 opacity-85"
+        style={{ transform: 'rotate(180deg)' }}
       >
         <img
           src={WATERCOLOR_CORNER_SRC}
@@ -243,10 +249,8 @@ export function AmbientBotanicalCanvas({ scrollY }: { scrollY: number }) {
       </div>
 
       <div
-        className="hidden md:block absolute -bottom-6 -left-6 w-56 h-56 lg:w-72 lg:h-72 opacity-70 transition-transform duration-300 ease-out"
-        style={{
-          transform: `translate3d(${pointerShift.x * 0.2}px, ${parallaxOffset * 0.12}px, 0) scaleY(-1)`,
-        }}
+        className="absolute -bottom-8 -left-8 w-44 h-44 sm:w-64 sm:h-64 lg:w-80 lg:h-80 opacity-80"
+        style={{ transform: 'scaleY(-1)' }}
       >
         <img
           src={WATERCOLOR_CORNER_SRC}
@@ -258,32 +262,65 @@ export function AmbientBotanicalCanvas({ scrollY }: { scrollY: number }) {
         />
       </div>
 
-      {/* Gently Drifting Blush Rose & Champagne Petals */}
-      {FLOATING_PETALS.map((petal, idx) => (
-        <svg
-          key={idx}
-          viewBox="0 0 32 32"
-          style={{
-            left: petal.left,
-            animationDelay: petal.delay,
-            animationDuration: petal.duration,
-          }}
-          className={`absolute -top-6 ${petal.size} ${petal.color} ${
-            petal.reverse ? 'animate-petal-fall-reverse' : 'animate-petal-fall'
-          }`}
+      {/* Top Center Subtle Watercolor Garland Crown */}
+      <div className="hidden md:block absolute -top-2 left-1/2 -translate-x-1/2 w-[500px] h-24 opacity-55">
+        <img
+          src={WATERCOLOR_GARLAND_SRC}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          style={{ transform: 'scaleY(-1)' }}
+          className="w-full h-full object-contain mix-blend-multiply select-none"
+        />
+      </div>
+
+      {/* Gently Drifting Blush Rose & Blossom Petals (Pausable via Header Botanical Icon) */}
+      {!petalsPaused && (
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ transform: 'translateZ(0)', contain: 'strict' }}
         >
-          <path
-            d="M16 3 C23 9, 26 17, 16 28 C6 17, 9 9, 16 3 Z"
-            fill="currentColor"
-          />
-          <path
-            d="M16 6 C18 13, 18 19, 16 26"
-            stroke="#FFFFFF"
-            strokeWidth="0.9"
-            opacity="0.45"
-          />
-        </svg>
-      ))}
+          {FLOATING_PETALS.map((petal, idx) => (
+            <svg
+              key={idx}
+              viewBox="0 0 32 32"
+              style={{
+                left: petal.left,
+                animationDelay: petal.delay,
+                animationDuration: petal.duration,
+              }}
+              className={`absolute -top-8 ${petal.size} ${petal.color} ${
+                petal.reverse ? 'animate-petal-fall-reverse' : 'animate-petal-fall'
+              }`}
+            >
+              {petal.variant === 'blossom' ? (
+                <g fill="currentColor">
+                  <circle cx="16" cy="9" r="5" />
+                  <circle cx="22.5" cy="14" r="5" />
+                  <circle cx="20" cy="21.5" r="5" />
+                  <circle cx="12" cy="21.5" r="5" />
+                  <circle cx="9.5" cy="14" r="5" />
+                  <circle cx="16" cy="16" r="3" fill="#D9A14A" opacity="0.7" />
+                </g>
+              ) : (
+                <>
+                  <path
+                    d="M16 3 C23 9, 26 17, 16 28 C6 17, 9 9, 16 3 Z"
+                    fill="currentColor"
+                  />
+                  <path
+                    d="M16 6 C18 13, 18 19, 16 26"
+                    stroke="#FFFFFF"
+                    strokeWidth="0.9"
+                    opacity="0.45"
+                  />
+                </>
+              )}
+            </svg>
+          ))}
+        </div>
+      )}
     </div>
   );
-}
+});

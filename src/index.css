@@ -120,12 +120,12 @@
 }
 
 .animate-petal-fall {
-  animation: petalFallSoft 18s ease-in-out infinite;
+  animation: petalFallSoft 19s linear infinite;
   will-change: transform, opacity;
 }
 
 .animate-petal-fall-reverse {
-  animation: petalFallReverse 21s ease-in-out infinite;
+  animation: petalFallReverse 22s linear infinite;
   will-change: transform, opacity;
 }
 
@@ -137,7 +137,7 @@
    3D IVORY SILK FLIPBOOK ENGINE CSS
 ========================================== */
 .book-scene {
-  perspective: 2400px;
+  perspective: 2200px;
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
@@ -147,12 +147,10 @@
   position: relative;
   width: 100%;
   max-width: 1000px;
-  height: 62vh;
-  min-height: 410px;
-  max-height: 660px;
+  height: 64vh;
+  min-height: 430px;
+  max-height: 670px;
   transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
 }
 
 .book-leaf {
@@ -163,20 +161,23 @@
   height: 100%;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
-  will-change: transform;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
   cursor: pointer;
+}
+
+.book-leaf.leaf-active {
+  will-change: transform;
 }
 
 @media (max-width: 640px) {
   .book-stage {
-    height: 60vh;
-    min-height: 380px;
-    max-height: 560px;
+    height: 64vh;
+    min-height: 420px;
+    max-height: 580px;
   }
   .book-leaf {
-    width: 94%;
-    right: 3%;
+    width: 96%;
+    right: 2%;
     transform-origin: left center;
   }
   .book-leaf.flipped {
@@ -200,24 +201,23 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  contain: layout style;
+  contain: layout paint style;
+  transform: translateZ(0.5px);
 }
 
 .leaf-front {
   border-radius: 5px 20px 20px 5px;
   box-shadow:
-    inset 20px 0 28px -16px rgba(92, 68, 46, 0.22),
-    inset -2px 0 6px rgba(184, 125, 40, 0.08),
-    12px 18px 38px rgba(74, 52, 38, 0.14);
+    inset 18px 0 24px -16px rgba(92, 68, 46, 0.2),
+    8px 14px 28px rgba(74, 52, 38, 0.12);
 }
 
 .leaf-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(0.5px);
   border-radius: 20px 5px 5px 20px;
   box-shadow:
-    inset -20px 0 28px -16px rgba(92, 68, 46, 0.22),
-    inset 2px 0 6px rgba(184, 125, 40, 0.08),
-    -12px 18px 38px rgba(74, 52, 38, 0.14);
+    inset -18px 0 24px -16px rgba(92, 68, 46, 0.2),
+    -8px 14px 28px rgba(74, 52, 38, 0.12);
 }
 
 .book-spine-shadow {
@@ -225,14 +225,14 @@
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 38px;
-  transform: translateX(-50%);
+  width: 34px;
+  transform: translateX(-50%) translateZ(2px);
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(110, 82, 58, 0.18) 46%,
+    rgba(110, 82, 58, 0.16) 46%,
     rgba(255, 252, 247, 0.72) 50%,
-    rgba(110, 82, 58, 0.18) 54%,
+    rgba(110, 82, 58, 0.16) 54%,
     transparent 100%
   );
   pointer-events: none;
