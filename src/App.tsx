@@ -7,15 +7,13 @@ import {
   Lock,
   Maximize,
   Minimize,
-  Moon,
   Share2,
-  Sun,
   UploadCloud,
   UserCheck,
   XCircle,
 } from 'lucide-react';
 import { AdminStudioModal } from './components/AdminStudioModal';
-import { AmbientBotanicalCanvas } from './components/BotanicalDecor';
+import { AmbientBotanicalCanvas, BotanicalSprigDivider } from './components/BotanicalDecor';
 import { CloudBackupModal } from './components/CloudBackupModal';
 import { Flipbook3D } from './components/Flipbook3D';
 import { InsightsDashboard } from './components/InsightsDashboard';
@@ -33,13 +31,13 @@ import type {
   UserProgressSyncPayload,
   VaultPayload,
 } from './types/flipix';
-import { decryptPayload, encryptPayload } from './utils/crypto';
+import { bytesToBase64, decryptPayload, encryptPayload } from './utils/crypto';
 import {
   STORAGE_KEYS,
   buildRawPhotoUrl,
   detectGitHubRepo,
   fetchEncryptedJsonFromGitHub,
-  uploadFileToGitHub,
+  publishFilesBatchToGitHub,
   uploadJsonToGitHub,
 } from './utils/githubApi';
 import { createSampleBotanicalAlbum } from './utils/sampleAlbum';
@@ -47,15 +45,6 @@ import { createSampleBotanicalAlbum } from './utils/sampleAlbum';
 const SYNC_FILE_PATH = 'sync/progress-vault.json';
 
 export default function App() {
-  // Theme State (Dark/Light)
-  const [isDark, setIsDark] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.THEME) !== 'light';
-    } catch {
-      return true;
-    }
-  });
-
   // Scroll position for botanical parallax & scroll progress ribbon
   const [scrollY, setScrollY] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -73,7 +62,7 @@ export default function App() {
   const [shakeKey, setShakeKey] = useState(0);
 
   // Album Content
-  const [albumTitle, setAlbumTitle] = useState('FlipiX Memory Book');
+  const [albumTitle, setAlbumTitle] = useState('Rupa and Ravi');
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [currentLeaf, setCurrentLeaf] = useState(0);
 
@@ -126,17 +115,10 @@ export default function App() {
     []
   );
 
-  // Sync dark mode class on <html>
+  // Ensure light-only royal ivory theme (remove any leftover dark class)
   useEffect(() => {
-    const root = document.documentElement;
-    if (isDark) {
-      root.classList.add('dark');
-      localStorage.setItem(STORAGE_KEYS.THEME, 'dark');
-    } else {
-      root.classList.remove('dark');
-      localStorage.setItem(STORAGE_KEYS.THEME, 'light');
-    }
-  }, [isDark]);
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   // Passive scroll listener for parallax + progress ribbon
   useEffect(() => {
@@ -247,7 +229,6 @@ export default function App() {
     [viewerName]
   );
 
-  // Track which photos are visible on a given leaf spread & log views in real time
   const totalLeaves = useMemo(() => {
     if (photos.length === 0) return 1;
     let count = 1 + Math.ceil(Math.max(0, photos.length - 1) / 2);
@@ -260,7 +241,6 @@ export default function App() {
       const clamped = Math.max(0, Math.min(targetLeaf, totalLeaves));
       setCurrentLeaf(clamped);
 
-      // Determine visible photos on this spread
       const visibleIndices: number[] = [];
       if (clamped > 0 && photos.length > 0) {
         const leftIdx = (clamped - 1) * 2;
@@ -349,10 +329,9 @@ export default function App() {
 
       setPasscode(enteredPasscode);
       setIsSampleMode(false);
-      setAlbumTitle(decrypted.albumTitle || 'FlipiX Memory Book');
+      setAlbumTitle(decrypted.albumTitle || 'Rupa and Ravi');
       setPhotos(loadedPhotos);
 
-      // Hydrate from localStorage first, then attempt silent GitHub progress sync pull
       const key = `${STORAGE_KEYS.PROGRESS_PREFIX}${repoConfig.owner}_${repoConfig.repo}`;
       let localSaved: Partial<UserProgressSyncPayload> = {};
       try {
@@ -368,7 +347,6 @@ export default function App() {
 
       hydrateProgress(localSaved, loadedPhotos);
 
-      // Honor ?leaf= deep link if present
       const params = new URLSearchParams(window.location.search);
       const deepLeaf = parseInt(params.get('leaf') || '', 10);
       if (!Number.isNaN(deepLeaf) && deepLeaf >= 0) {
@@ -378,7 +356,6 @@ export default function App() {
       setIsUnlocked(true);
       showToast('Album decrypted and unlocked from GitHub!', 'success');
 
-      // Silently try to merge encrypted cloud progress if present in repo
       try {
         const { vault: syncVault } = await fetchEncryptedJsonFromGitHub(
           repoConfig,
@@ -411,7 +388,7 @@ export default function App() {
     }
   };
 
-  // Open Interactive Botanical Sample Album
+  // Open Interactive Royal Floral Sample Album
   const handleOpenSampleAlbum = () => {
     const sample = createSampleBotanicalAlbum();
     setIsSampleMode(true);
@@ -439,17 +416,17 @@ export default function App() {
     if (!localSaved.guestbook || localSaved.guestbook.length === 0) {
       localSaved.guestbook = [
         {
-          id: 'g_maya',
-          name: 'Maya',
+          id: 'g_rupa',
+          name: 'Rupa',
           joinedAt: new Date(Date.now() - 86400_000).toISOString(),
           pagesViewed: 6,
-          tagsAdded: 2,
+          tagsAdded: 3,
         },
         {
-          id: 'g_aarav',
-          name: 'Aarav',
+          id: 'g_ravi',
+          name: 'Ravi',
           joinedAt: new Date(Date.now() - 43200_000).toISOString(),
-          pagesViewed: 4,
+          pagesViewed: 5,
           tagsAdded: 2,
         },
       ];
@@ -459,15 +436,15 @@ export default function App() {
         {
           id: 'ev_init_1',
           type: 'tag',
-          actor: 'Maya',
-          detail: 'Tagged Maya & Liam in Morning Dew in the Rose Conservatory',
+          actor: 'Rupa',
+          detail: 'Tagged Rupa & Ravi in Morning Vows in the Rose Conservatory',
           timestamp: new Date(Date.now() - 7200_000).toISOString(),
         },
         {
           id: 'ev_init_2',
           type: 'sync',
           actor: 'Vault',
-          detail: 'Encrypted botanical archive ready for GitHub sync',
+          detail: 'Royal floral keepsake archive ready for GitHub sync',
           timestamp: new Date(Date.now() - 3600_000).toISOString(),
         },
       ];
@@ -476,7 +453,7 @@ export default function App() {
     hydrateProgress(localSaved, sample.photos);
     setCurrentLeaf(0);
     setIsUnlocked(true);
-    showToast('Opened interactive Botanical Sample Album. Connect GitHub in Admin Studio anytime.', 'info');
+    showToast('Opened Royal Floral Sample Album. Connect GitHub in Admin Studio anytime.', 'info');
   };
 
   const handleLockVault = () => {
@@ -539,7 +516,6 @@ export default function App() {
       photoId
     );
 
-    // Increment guestbook tag count
     setGuestbook((prev) => {
       const actorName = (tagData.isSelf ? newTag.name : viewerName || newTag.name).trim();
       const idx = prev.findIndex((g) => g.name.toLowerCase() === actorName.toLowerCase());
@@ -591,13 +567,13 @@ export default function App() {
   const handleRecordDownload = (photo: PhotoItem, format: 'original' | 'keepsake') => {
     pushActivity(
       'download',
-      `Downloaded ${format === 'keepsake' ? 'Botanical Card' : 'Original Photo'} of "${photo.caption}"`,
+      `Downloaded ${format === 'keepsake' ? 'Royal Keepsake Card' : 'Original Photo'} of "${photo.caption}"`,
       viewerName || 'Guest',
       photo.id
     );
     setPendingChanges((c) => c + 1);
     showToast(
-      `Downloaded ${format === 'keepsake' ? 'Botanical Keepsake Card' : 'original photo'}!`,
+      `Downloaded ${format === 'keepsake' ? 'Royal Keepsake Card' : 'original photo'}!`,
       'success'
     );
   };
@@ -743,7 +719,7 @@ export default function App() {
     }
   };
 
-  // Admin Studio: Load Existing Vault & Publish to GitHub
+  // Admin Studio: Load Existing Vault & Atomic Batch Publish to GitHub
   const handleAdminLoadExisting = async (
     config: RepoConfig,
     token: string,
@@ -765,11 +741,11 @@ export default function App() {
       setRepoConfig(config);
       if (token) setPat(token);
       setPasscode(enteredPasscode);
-      setAlbumTitle(decrypted.albumTitle || 'FlipiX Memory Book');
+      setAlbumTitle(decrypted.albumTitle || 'Rupa and Ravi');
       setPhotos(loadedPhotos);
       hydrateProgress({ guestbook: decrypted.guestbook }, loadedPhotos);
       showToast(`Loaded ${loadedPhotos.length} photos from GitHub!`, 'success');
-      return { albumTitle: decrypted.albumTitle || 'FlipiX Memory Book', photos: loadedPhotos };
+      return { albumTitle: decrypted.albumTitle || 'Rupa and Ravi', photos: loadedPhotos };
     } catch (err: unknown) {
       const error = err as Error;
       showToast(
@@ -797,7 +773,6 @@ export default function App() {
     photos: PhotoItem[];
     onProgress: (pct: number, status: string) => void;
   }) => {
-    // Persist repo & PAT locally
     setRepoConfig(config);
     setPat(token);
     localStorage.setItem(STORAGE_KEYS.REPO_OWNER, config.owner);
@@ -805,34 +780,15 @@ export default function App() {
     localStorage.setItem(STORAGE_KEYS.REPO_BRANCH, config.branch);
     localStorage.setItem(STORAGE_KEYS.ADMIN_PAT, token);
 
-    const pendingPhotos = nextPhotos.filter((p) => p.pendingBase64);
-    const totalSteps = pendingPhotos.length + 1;
-    let completed = 0;
-
-    const committedPhotos: PhotoItem[] = [];
-    for (const photo of nextPhotos) {
-      if (photo.pendingBase64) {
-        const pct = Math.round((completed / totalSteps) * 100);
-        onProgress(pct, `Uploading ${photo.path}...`);
-        await uploadFileToGitHub(
-          config,
-          token,
-          photo.path,
-          photo.pendingBase64,
-          `FlipiX: Add photo ${photo.path}`
-        );
-        completed++;
-        committedPhotos.push({
-          ...photo,
-          pendingBase64: undefined,
-          url: buildRawPhotoUrl(config, photo.path),
-        });
-      } else {
-        committedPhotos.push(photo);
-      }
-    }
-
-    onProgress(90, 'Encrypting & committing vault.json...');
+    const committedPhotos: PhotoItem[] = nextPhotos.map((photo) =>
+      photo.pendingBase64
+        ? {
+            ...photo,
+            pendingBase64: undefined,
+            url: buildRawPhotoUrl(config, photo.path),
+          }
+        : photo
+    );
 
     const cleanManifest: VaultPayload = {
       albumTitle: nextTitle,
@@ -847,15 +803,27 @@ export default function App() {
     };
 
     const encryptedVault = await encryptPayload(cleanManifest, nextPasscode);
-    await uploadJsonToGitHub(
-      config,
-      token,
-      'vault.json',
-      encryptedVault,
-      'FlipiX: Update encrypted photo vault'
+    const vaultBase64 = bytesToBase64(
+      new TextEncoder().encode(JSON.stringify(encryptedVault, null, 2))
     );
 
-    onProgress(100, 'Published to GitHub!');
+    const batchFiles: Array<{ path: string; base64: string }> = [
+      ...nextPhotos
+        .filter((p) => Boolean(p.pendingBase64))
+        .map((p) => ({ path: p.path, base64: p.pendingBase64 as string })),
+      { path: 'vault.json', base64: vaultBase64 },
+    ];
+
+    const pendingCount = batchFiles.length - 1;
+    await publishFilesBatchToGitHub(
+      config,
+      token,
+      batchFiles,
+      pendingCount > 0
+        ? `FlipiX: Publish ${pendingCount} photo(s) and encrypted vault.json`
+        : 'FlipiX: Update encrypted photo vault',
+      onProgress
+    );
 
     setAlbumTitle(nextTitle);
     setPasscode(nextPasscode);
@@ -865,7 +833,10 @@ export default function App() {
     setAdminOpen(false);
     setLastSyncedAt(new Date().toISOString());
     setPendingChanges(0);
-    showToast('Published to GitHub! Visitors can unlock with your passcode.', 'success');
+    showToast(
+      `Published ${committedPhotos.length} photo(s) to ${config.owner}/${config.repo}!`,
+      'success'
+    );
   };
 
   const toggleFullscreen = () => {
@@ -883,11 +854,11 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col">
+    <div className="relative min-h-screen flex flex-col bg-[#FDFBF7] text-[#231B18]">
       {/* Screen-Reader Skip Link & Live Announcer */}
       <a
         href="#flipbook-arena"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-amber-600 focus:text-white focus:text-sm focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[90] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#B87D28] focus:text-white focus:text-sm focus:font-semibold"
       >
         Skip to 3D Photo Album
       </a>
@@ -895,7 +866,7 @@ export default function App() {
         {srAnnouncement}
       </div>
 
-      {/* Scroll & Touch-Reactive Botanical Atmosphere */}
+      {/* Lush Watercolor Florals & Drifting Petals Atmosphere */}
       <AmbientBotanicalCanvas scrollY={scrollY} />
 
       {/* Toast Notification Stack */}
@@ -914,17 +885,17 @@ export default function App() {
               : Info;
           const borderTone =
             toast.type === 'success'
-              ? 'border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
+              ? 'border-[#B9D8BF] text-[#2E5E3A]'
               : toast.type === 'warning'
-              ? 'border-amber-500/40 text-amber-900 dark:text-amber-300'
+              ? 'border-[#E6CE9E] text-[#8A5A16]'
               : toast.type === 'error'
-              ? 'border-rose-500/40 text-rose-800 dark:text-rose-300'
-              : 'border-[#DDD3C6] dark:border-zinc-700 text-[#1F1A18] dark:text-zinc-100';
+              ? 'border-[#E6AEBA] text-[#8E2A40]'
+              : 'border-[#E6DACB] text-[#231B18]';
 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white/95 dark:bg-[#17141D]/95 border shadow-xl backdrop-blur-md text-xs sm:text-sm animate-scale-in ${borderTone}`}
+              className={`pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white/95 border shadow-xl shadow-[#583E2C]/10 backdrop-blur-md text-xs sm:text-sm animate-scale-in ${borderTone}`}
             >
               <Icon className="w-4 h-4 shrink-0" />
               <span className="flex-1">{toast.message}</span>
@@ -937,8 +908,7 @@ export default function App() {
       {!isUnlocked ? (
         <LockScreen
           repoConfig={repoConfig}
-          isDark={isDark}
-          onToggleTheme={() => setIsDark((prev) => !prev)}
+          albumTitle={albumTitle}
           onSaveRepoConfig={handleSaveRepoConfig}
           onUnlock={handleUnlockVault}
           onOpenAdmin={() => setAdminOpen(true)}
@@ -949,13 +919,13 @@ export default function App() {
         />
       ) : (
         <div className="relative z-10 flex flex-col min-h-screen">
-          {/* Clean 3-Zone Top Bar Contract (Compact <= 56px for Mobile 15% Sticky Cap) */}
-          <header className="sticky top-0 z-30 bg-[#FAF8F5]/88 dark:bg-[#0A090C]/88 backdrop-blur-md border-b border-[#E6DDD1] dark:border-zinc-800/80">
+          {/* Clean 3-Zone Top Bar Contract (Pure Royal Ivory Frosted Header) */}
+          <header className="sticky top-0 z-30 bg-[#FDFBF7]/90 backdrop-blur-md border-b border-[#EAE0D4]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
               {/* Zone 1: Single-line Brand Wordmark */}
               <a
                 href="#flipbook-arena"
-                className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#1F1A18] dark:text-white whitespace-nowrap shrink-0"
+                className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-[#231B18] whitespace-nowrap shrink-0"
               >
                 FlipiX
               </a>
@@ -963,24 +933,24 @@ export default function App() {
               {/* Zone 2: Clean Single-Line Text Nav Links */}
               <nav
                 aria-label="Primary album navigation"
-                className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5E5147] dark:text-zinc-400"
+                className="hidden md:flex items-center gap-7 text-sm font-medium text-[#6E5D53]"
               >
                 <a
                   href="#flipbook-arena"
-                  className="hover:text-[#1F1A18] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0"
                 >
                   Flipbook
                 </a>
                 <a
                   href="#album-insights"
-                  className="hover:text-[#1F1A18] dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0"
                 >
                   Insights
                 </a>
                 <button
                   type="button"
                   onClick={() => setBackupOpen(true)}
-                  className="hover:text-[#1F1A18] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Cloud Sync
                 </button>
@@ -990,7 +960,7 @@ export default function App() {
                     setSharePhoto(null);
                     setShareOpen(true);
                   }}
-                  className="hover:text-[#1F1A18] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hover:text-[#B87D28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Share
                 </button>
@@ -1001,7 +971,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleLockVault}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1F1A18] hover:bg-[#352C28] dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2B221E] hover:bg-[#1C1512] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span>Lock</span>
@@ -1009,30 +979,27 @@ export default function App() {
               </div>
             </div>
 
-            {/* Subtle Scroll-Reactive Botanical Progress Hairline */}
-            <div
-              aria-hidden="true"
-              className="h-[2px] w-full bg-transparent overflow-hidden"
-            >
+            {/* Subtle Scroll-Reactive Gold & Blush Progress Hairline */}
+            <div aria-hidden="true" className="h-[2px] w-full bg-transparent overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-amber-600 via-rose-500 to-amber-500 transition-transform duration-150 origin-left"
+                className="h-full bg-gradient-to-r from-[#B87D28] via-[#C96D7E] to-[#D9A14A] transition-transform duration-150 origin-left"
                 style={{ transform: `scaleX(${scrollProgress / 100})` }}
               />
             </div>
           </header>
 
-          {/* Workspace Studio Toolbar (Below Header — Houses Album Metadata & Secondary Actions) */}
-          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
+          {/* Workspace Studio Toolbar */}
+          <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-2 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-serif text-lg sm:text-xl font-semibold text-[#1F1A18] dark:text-white truncate">
+              <h1 className="font-serif text-xl sm:text-2xl font-semibold text-[#231B18] truncate">
                 {albumTitle}
               </h1>
-              <p className="text-xs text-[#736458] dark:text-zinc-400 flex flex-wrap items-center gap-1.5 tabular-nums">
+              <p className="text-xs text-[#736156] flex flex-wrap items-center gap-1.5 tabular-nums mt-0.5">
                 <span>{photos.length} Photos</span>
                 <span aria-hidden="true">·</span>
                 <span>
                   {isSampleMode
-                    ? 'Botanical Sample Mode'
+                    ? 'Royal Floral Sample'
                     : `${repoConfig.owner}/${repoConfig.repo}`}
                 </span>
                 {viewerName && (
@@ -1047,23 +1014,13 @@ export default function App() {
             <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
               <button
                 type="button"
-                onClick={() => setIsDark((prev) => !prev)}
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={isDark ? 'Light Mode' : 'Dark Mode'}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#E5DCD0] dark:border-zinc-800 bg-white/85 dark:bg-[#141218] text-[#4B3F37] dark:text-zinc-300 hover:border-amber-600/50 transition-colors cursor-pointer"
-              >
-                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setBackupOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 bg-white/85 dark:bg-[#141218] hover:border-amber-600/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6DACB] bg-white/90 hover:border-[#B87D28]/60 text-xs font-medium text-[#2A211D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Cloud className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                <Cloud className="w-4 h-4 text-[#B87D28]" />
                 <span className="hidden xs:inline sm:inline">Backup</span>
                 {pendingChanges > 0 && (
-                  <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
+                  <span className="font-mono text-[11px] text-[#9E6518] tabular-nums">
                     ({pendingChanges})
                   </span>
                 )}
@@ -1075,16 +1032,16 @@ export default function App() {
                   setSharePhoto(null);
                   setShareOpen(true);
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 bg-white/85 dark:bg-[#141218] hover:border-amber-600/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6DACB] bg-white/90 hover:border-[#C96D7E]/60 text-xs font-medium text-[#2A211D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Share2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                <Share2 className="w-4 h-4 text-[#C96D7E]" />
                 <span className="hidden sm:inline">Share</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setAdminOpen(true)}
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-700/30 dark:border-amber-500/30 bg-amber-50/75 dark:bg-amber-500/10 hover:bg-amber-100/80 dark:hover:bg-amber-500/20 text-xs font-semibold text-amber-900 dark:text-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[40px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DFCCA8] bg-[#FBF5EA] hover:bg-[#F5EAD6] text-xs font-semibold text-[#8A5A16] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <UploadCloud className="w-4 h-4" />
                 <span>Admin Studio</span>
@@ -1094,7 +1051,7 @@ export default function App() {
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E5DCD0] dark:border-zinc-800 bg-white/85 dark:bg-[#141218] text-[#4B3F37] dark:text-zinc-300 hover:border-amber-600/50 transition-colors cursor-pointer"
+                className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E6DACB] bg-white/90 text-[#5E4E44] hover:border-[#B87D28]/60 transition-colors cursor-pointer"
               >
                 {isFullscreen ? (
                   <Minimize className="w-4 h-4" />
@@ -1105,12 +1062,12 @@ export default function App() {
             </div>
           </div>
 
-          {/* Gentle Self-Identification Prompt Bar (if viewer hasn't identified themselves yet) */}
+          {/* Gentle Self-Identification Prompt Bar */}
           {!viewerName && (
             <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-2">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-white/80 dark:bg-[#141219]/85 border border-[#E6DDD1] dark:border-zinc-800/90 text-xs">
-                <div className="flex items-center gap-2 text-[#4B3F37] dark:text-zinc-300">
-                  <UserCheck className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 rounded-2xl bg-white/85 backdrop-blur-md border border-[#EAE0D4] text-xs shadow-[0_6px_20px_rgba(88,62,44,0.04)]">
+                <div className="flex items-center gap-2 text-[#4A3C34]">
+                  <UserCheck className="w-4 h-4 text-[#C96D7E] shrink-0" />
                   <span>
                     Visiting this album? Identify yourself to tag photos with one tap and appear in collaborative tracking.
                   </span>
@@ -1121,7 +1078,7 @@ export default function App() {
                     setSharePhoto(null);
                     setShareOpen(true);
                   }}
-                  className="self-start sm:self-auto min-h-[36px] px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                  className="self-start sm:self-auto min-h-[36px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer"
                 >
                   Identify Myself
                 </button>
@@ -1129,10 +1086,10 @@ export default function App() {
             </div>
           )}
 
-          {/* Main Interactive 3D Flipbook Arena */}
+          {/* Main Interactive Ivory Silk 3D Flipbook Arena */}
           <main
             id="flipbook-arena"
-            className="flex-1 flex flex-col items-center px-3 sm:px-6 pt-4 pb-8"
+            className="flex-1 flex flex-col items-center px-3 sm:px-6 pt-5 pb-8"
           >
             <Flipbook3D
               albumTitle={albumTitle}
@@ -1150,7 +1107,7 @@ export default function App() {
               }}
             />
 
-            {/* Real-Time Data Visualization & Collaborative Activity */}
+            {/* Real-Time Data Visualization, Search & Collaborative Activity */}
             <InsightsDashboard
               photos={photos}
               photoTags={photoTags}
@@ -1165,9 +1122,10 @@ export default function App() {
           </main>
 
           {/* Quiet Editorial Footer */}
-          <footer className="border-t border-[#E6DDD1] dark:border-zinc-800/80 py-6 px-4 text-center text-xs text-[#7C6D60] dark:text-zinc-500">
+          <footer className="border-t border-[#EAE0D4] bg-[#FAF5EC]/70 py-6 px-4 text-center text-xs text-[#7D6B5E] space-y-2">
+            <BotanicalSprigDivider className="mx-auto w-32 h-4 text-[#B87D28]/45" />
             <p>
-              FlipiX 3D Photo Vault · Client-Side AES-256-GCM Encryption · Hosted &amp; Stored on GitHub
+              FlipiX Royal Floral Vault · Client-Side AES-256-GCM Encryption · Hosted &amp; Stored on GitHub
             </p>
           </footer>
         </div>

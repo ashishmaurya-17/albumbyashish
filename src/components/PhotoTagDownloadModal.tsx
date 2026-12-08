@@ -137,31 +137,31 @@ export function PhotoTagDownloadModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="inspect-photo-title"
-      className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#231B18]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl bg-white dark:bg-[#131117] border border-[#E5DCD0] dark:border-zinc-800 rounded-3xl shadow-2xl overflow-hidden animate-scale-in my-auto"
+        className="w-full max-w-4xl bg-white border border-[#EAE0D4] rounded-3xl shadow-[0_28px_72px_rgba(62,42,30,0.24)] overflow-hidden animate-scale-in my-auto"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#ECE4D9] dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-[#FCF8F2] border-b border-[#EFE6DA] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h3
               id="inspect-photo-title"
-              className="font-serif text-lg sm:text-xl font-semibold text-[#1F1A18] dark:text-white truncate"
+              className="font-serif text-lg sm:text-xl font-semibold text-[#231B18] truncate"
             >
               {photo.caption || 'Memory Detail'}
             </h3>
-            <p className="text-xs text-[#736458] dark:text-zinc-400">
-              Tap anywhere on the photograph to place a name pin
+            <p className="text-xs text-[#736156]">
+              Tap anywhere on the photograph to place a golden name pin
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close photo inspector"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#66594E] dark:text-zinc-400 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 hover:text-[#1F1A18] dark:hover:text-white transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#736156] hover:bg-[#F3E9DD] hover:text-[#231B18] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -169,8 +169,8 @@ export function PhotoTagDownloadModal({
 
         {/* Body Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12">
-          {/* Interactive Photo Stage (Tap to Drop Pin) */}
-          <div className="lg:col-span-7 bg-[#F5EFE6] dark:bg-[#0A090C] p-4 sm:p-5 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-[#ECE4D9] dark:border-zinc-800">
+          {/* Interactive Photo Stage (Museum Mat Staging) */}
+          <div className="lg:col-span-7 bg-[#FAF4EC] p-4 sm:p-6 flex items-center justify-center border-b lg:border-b-0 lg:border-r border-[#EFE6DA]">
             <div
               onClick={handleImageClick}
               role="button"
@@ -181,13 +181,13 @@ export function PhotoTagDownloadModal({
                   setPinPos({ x: 50, y: 50 });
                 }
               }}
-              className="relative max-h-[54vh] w-full rounded-2xl overflow-hidden bg-black/90 cursor-crosshair flex items-center justify-center"
+              className="relative max-h-[54vh] w-full rounded-2xl museum-mat-frame overflow-hidden cursor-crosshair flex items-center justify-center"
             >
               <img
                 src={photo.url}
                 alt={photo.caption}
                 referrerPolicy="no-referrer"
-                className="max-h-[54vh] w-auto object-contain select-none"
+                className="max-h-[50vh] w-auto object-contain select-none rounded-lg"
               />
 
               {/* Existing Tags */}
@@ -197,8 +197,8 @@ export function PhotoTagDownloadModal({
                   style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
                   className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
                 >
-                  <span className="w-3.5 h-3.5 rounded-full bg-amber-400 ring-2 ring-white shadow-md" />
-                  <span className="mt-1 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium whitespace-nowrap shadow">
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#D99B38] ring-2 ring-white shadow-md" />
+                  <span className="mt-1 px-2 py-0.5 rounded-md bg-[#231B18]/85 text-white text-[11px] font-medium whitespace-nowrap shadow">
                     {tag.name}
                   </span>
                 </div>
@@ -210,8 +210,8 @@ export function PhotoTagDownloadModal({
                 aria-hidden="true"
                 className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
               >
-                <div className="w-7 h-7 rounded-full border-2 border-rose-400 bg-rose-500/20 flex items-center justify-center shadow">
-                  <MapPin className="w-3.5 h-3.5 text-white" />
+                <div className="w-7 h-7 rounded-full border-2 border-[#C96D7E] bg-[#C96D7E]/25 flex items-center justify-center shadow">
+                  <MapPin className="w-3.5 h-3.5 text-[#943B4E]" />
                 </div>
               </div>
             </div>
@@ -224,7 +224,7 @@ export function PhotoTagDownloadModal({
               <div
                 role="tablist"
                 aria-label="Photo action tabs"
-                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F3ECE2] dark:bg-zinc-900 mb-5"
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#F6EFE6] mb-5"
               >
                 <button
                   type="button"
@@ -233,8 +233,8 @@ export function PhotoTagDownloadModal({
                   onClick={() => setActiveTab('tag')}
                   className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     activeTab === 'tag'
-                      ? 'bg-white dark:bg-[#1E1B24] text-[#1F1A18] dark:text-white shadow-sm'
-                      : 'text-[#6B5D52] dark:text-zinc-400 hover:text-[#1F1A18] dark:hover:text-zinc-200'
+                      ? 'bg-white text-[#231B18] shadow-sm'
+                      : 'text-[#6E5D53] hover:text-[#231B18]'
                   }`}
                 >
                   <UserPlus className="w-3.5 h-3.5" />
@@ -247,8 +247,8 @@ export function PhotoTagDownloadModal({
                   onClick={() => setActiveTab('download')}
                   className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                     activeTab === 'download'
-                      ? 'bg-white dark:bg-[#1E1B24] text-[#1F1A18] dark:text-white shadow-sm'
-                      : 'text-[#6B5D52] dark:text-zinc-400 hover:text-[#1F1A18] dark:hover:text-zinc-200'
+                      ? 'bg-white text-[#231B18] shadow-sm'
+                      : 'text-[#6E5D53] hover:text-[#231B18]'
                   }`}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -262,11 +262,11 @@ export function PhotoTagDownloadModal({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="tag-person-name"
-                        className="text-xs font-semibold text-[#3A3029] dark:text-zinc-200"
+                        className="text-xs font-semibold text-[#3B2F29]"
                       >
                         Who is in this photograph?
                       </label>
-                      <span className="text-[11px] font-mono text-[#8A7A6C] dark:text-zinc-500 tabular-nums">
+                      <span className="text-[11px] font-mono text-[#8A7566] tabular-nums">
                         Pin {pinPos.x}%, {pinPos.y}%
                       </span>
                     </div>
@@ -277,7 +277,7 @@ export function PhotoTagDownloadModal({
                       value={tagName}
                       onChange={(e) => setTagName(e.target.value)}
                       placeholder="Enter your name or friend's name"
-                      className="w-full min-h-[44px] bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                      className="w-full min-h-[44px] bg-[#FCF9F4] border border-[#E4D8C9] rounded-xl px-3.5 py-2 text-sm text-[#231B18] focus:border-[#B87D28] outline-none"
                       required
                     />
 
@@ -287,22 +287,22 @@ export function PhotoTagDownloadModal({
                       onChange={(e) => setTagNote(e.target.value)}
                       placeholder="Optional memory note (e.g. By the rose arch)"
                       aria-label="Optional memory note"
-                      className="w-full min-h-[42px] bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                      className="w-full min-h-[42px] bg-[#FCF9F4] border border-[#E4D8C9] rounded-xl px-3.5 py-2 text-xs text-[#231B18] focus:border-[#B87D28] outline-none"
                     />
 
-                    <label className="flex items-center gap-2.5 text-xs text-[#594C42] dark:text-zinc-300 cursor-pointer py-1">
+                    <label className="flex items-center gap-2.5 text-xs text-[#5E4E44] cursor-pointer py-1">
                       <input
                         type="checkbox"
                         checked={isSelf}
                         onChange={(e) => setIsSelf(e.target.checked)}
-                        className="w-4 h-4 accent-amber-600 rounded"
+                        className="w-4 h-4 accent-[#B87D28] rounded"
                       />
                       <span>This is me — remember my name for this album</span>
                     </label>
 
                     <button
                       type="submit"
-                      className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                      className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer"
                     >
                       <UserCheck className="w-4 h-4" />
                       <span>Save Name Tag</span>
@@ -310,32 +310,32 @@ export function PhotoTagDownloadModal({
                   </form>
 
                   {/* Tagged People List */}
-                  <div className="pt-4 border-t border-[#ECE4D9] dark:border-zinc-800">
-                    <h4 className="text-xs font-semibold text-[#5C4E43] dark:text-zinc-400 mb-2.5">
+                  <div className="pt-4 border-t border-[#EFE6DA]">
+                    <h4 className="text-xs font-semibold text-[#5E4E44] mb-2.5">
                       Identified People ({tags.length})
                     </h4>
                     {tags.length === 0 ? (
-                      <p className="text-xs text-[#8A7B6E] dark:text-zinc-500">
+                      <p className="text-xs text-[#8A7566]">
                         No one tagged yet. Tap the photo and add your name above.
                       </p>
                     ) : (
-                      <ul className="divide-y divide-[#EFE8DE] dark:divide-zinc-800/80">
+                      <ul className="divide-y divide-[#F3EBE1]">
                         {tags.map((tag) => (
                           <li
                             key={tag.id}
                             className="py-2.5 flex items-center justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <p className="text-sm font-medium text-[#1F1A18] dark:text-zinc-100 truncate">
+                              <p className="text-sm font-medium text-[#231B18] truncate">
                                 {tag.name}
                                 {tag.isSelf && (
-                                  <span className="ml-2 text-xs font-normal text-amber-700 dark:text-amber-400">
+                                  <span className="ml-2 text-xs font-normal text-[#B87D28]">
                                     · You
                                   </span>
                                 )}
                               </p>
                               {tag.note && (
-                                <p className="text-xs text-[#7D6E61] dark:text-zinc-400 truncate">
+                                <p className="text-xs text-[#7D6B5E] truncate">
                                   {tag.note}
                                 </p>
                               )}
@@ -344,7 +344,7 @@ export function PhotoTagDownloadModal({
                               type="button"
                               onClick={() => onRemoveTag(photo.id, tag.id)}
                               aria-label={`Remove tag for ${tag.name}`}
-                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#8A7A6C] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                              className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#8A7566] hover:text-[#A8384F] hover:bg-[#FDF1F3] transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -358,7 +358,7 @@ export function PhotoTagDownloadModal({
                 <div className="space-y-4">
                   {/* Format Picker */}
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-[#3A3029] dark:text-zinc-200">
+                    <p className="text-xs font-semibold text-[#3B2F29]">
                       Choose Download Format
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -367,15 +367,15 @@ export function PhotoTagDownloadModal({
                         onClick={() => setDownloadFormat('original')}
                         className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                           downloadFormat === 'original'
-                            ? 'border-amber-600 dark:border-amber-400 bg-amber-50/70 dark:bg-amber-500/10'
-                            : 'border-[#E5DCD0] dark:border-zinc-800 hover:border-amber-500/40'
+                            ? 'border-[#B87D28] bg-[#FBF5EA]'
+                            : 'border-[#EAE0D4] hover:border-[#B87D28]/50'
                         }`}
                       >
-                        <ImageIcon className="w-4 h-4 text-amber-700 dark:text-amber-400 mb-1.5" />
-                        <p className="text-xs font-semibold text-[#1F1A18] dark:text-white">
+                        <ImageIcon className="w-4 h-4 text-[#B87D28] mb-1.5" />
+                        <p className="text-xs font-semibold text-[#231B18]">
                           Original Photo
                         </p>
-                        <p className="text-[11px] text-[#7A6B5E] dark:text-zinc-400 mt-0.5">
+                        <p className="text-[11px] text-[#7A675B] mt-0.5">
                           Full-res JPEG file
                         </p>
                       </button>
@@ -385,16 +385,16 @@ export function PhotoTagDownloadModal({
                         onClick={() => setDownloadFormat('keepsake')}
                         className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
                           downloadFormat === 'keepsake'
-                            ? 'border-amber-600 dark:border-amber-400 bg-amber-50/70 dark:bg-amber-500/10'
-                            : 'border-[#E5DCD0] dark:border-zinc-800 hover:border-amber-500/40'
+                            ? 'border-[#C96D7E] bg-[#FDF2F4]'
+                            : 'border-[#EAE0D4] hover:border-[#C96D7E]/50'
                         }`}
                       >
-                        <Flower2 className="w-4 h-4 text-rose-600 dark:text-rose-400 mb-1.5" />
-                        <p className="text-xs font-semibold text-[#1F1A18] dark:text-white">
-                          Botanical Card
+                        <Flower2 className="w-4 h-4 text-[#C96D7E] mb-1.5" />
+                        <p className="text-xs font-semibold text-[#231B18]">
+                          Royal Keepsake
                         </p>
-                        <p className="text-[11px] text-[#7A6B5E] dark:text-zinc-400 mt-0.5">
-                          Framed with names
+                        <p className="text-[11px] text-[#7A675B] mt-0.5">
+                          Mat frame &amp; names
                         </p>
                       </button>
                     </div>
@@ -402,11 +402,11 @@ export function PhotoTagDownloadModal({
 
                   {/* Identify Yourself Prompt before Downloading */}
                   {!isViewerAlreadyTagged ? (
-                    <div className="p-4 rounded-2xl bg-[#FAF6F0] dark:bg-[#191620] border border-[#E6DDD1] dark:border-zinc-800 space-y-3">
-                      <p className="text-xs font-semibold text-[#2A221E] dark:text-zinc-100">
+                    <div className="p-4 rounded-2xl bg-[#FCF8F2] border border-[#EAE0D4] space-y-3">
+                      <p className="text-xs font-semibold text-[#231B18]">
                         Are you in this album memory?
                       </p>
-                      <p className="text-xs text-[#6E5F53] dark:text-zinc-400 leading-relaxed">
+                      <p className="text-xs text-[#6E5D53] leading-relaxed">
                         Tag your name before downloading so everyone knows who appears in this photo.
                       </p>
                       <input
@@ -415,7 +415,7 @@ export function PhotoTagDownloadModal({
                         onChange={(e) => setTagName(e.target.value)}
                         placeholder="Your name (optional)"
                         aria-label="Tag your name before downloading"
-                        className="w-full min-h-[42px] bg-white dark:bg-[#0D0B10] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-sm text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                        className="w-full min-h-[42px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-sm text-[#231B18] focus:border-[#B87D28] outline-none"
                       />
 
                       <div className="flex flex-col gap-2 pt-1">
@@ -423,7 +423,7 @@ export function PhotoTagDownloadModal({
                           type="button"
                           disabled={isDownloading || !tagName.trim()}
                           onClick={() => executeDownload(true)}
-                          className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold disabled:opacity-45 transition-colors cursor-pointer"
+                          className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-xs sm:text-sm font-semibold disabled:opacity-45 transition-all cursor-pointer"
                         >
                           <UserCheck className="w-4 h-4" />
                           <span>
@@ -435,7 +435,7 @@ export function PhotoTagDownloadModal({
                           type="button"
                           disabled={isDownloading}
                           onClick={() => executeDownload(false)}
-                          className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-xl border border-[#DDD3C6] dark:border-zinc-700 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 text-xs font-medium text-[#4A3E36] dark:text-zinc-300 transition-colors cursor-pointer"
+                          className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-xl border border-[#E2D6C8] hover:bg-[#F5ECE1] text-xs font-medium text-[#4A3C34] transition-colors cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>Download Directly Without Tagging</span>
@@ -444,7 +444,7 @@ export function PhotoTagDownloadModal({
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+                      <div className="flex items-center gap-2 text-xs text-[#4C7A57]">
                         <Check className="w-4 h-4 shrink-0" />
                         <span>You are identified as {viewerName} in this photograph.</span>
                       </div>
@@ -452,14 +452,14 @@ export function PhotoTagDownloadModal({
                         type="button"
                         disabled={isDownloading}
                         onClick={() => executeDownload(false)}
-                        className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-sm font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+                        className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-sm font-semibold disabled:opacity-50 transition-all cursor-pointer"
                       >
                         <Download className="w-4 h-4" />
                         <span>
                           {isDownloading
                             ? 'Preparing Download...'
                             : downloadFormat === 'keepsake'
-                            ? 'Download Botanical Card'
+                            ? 'Download Royal Keepsake Card'
                             : 'Download Original Photo'}
                         </span>
                       </button>

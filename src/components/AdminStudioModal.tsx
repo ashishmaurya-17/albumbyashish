@@ -63,6 +63,7 @@ export function AdminStudioModal({
   const [isPublishing, setIsPublishing] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
   const [progressText, setProgressText] = useState('');
+  const [publishError, setPublishError] = useState('');
   const [isLoadingVault, setIsLoadingVault] = useState(false);
   const [showRepoGuide, setShowRepoGuide] = useState(false);
 
@@ -77,6 +78,7 @@ export function AdminStudioModal({
       setTitleInput(albumTitle);
       setPasscodeInput(passcode);
       setDraftPhotos(photos);
+      setPublishError('');
     }
   }, [isOpen, repoConfig, pat, albumTitle, passcode, photos]);
 
@@ -157,6 +159,7 @@ export function AdminStudioModal({
     }
 
     setIsPublishing(true);
+    setPublishError('');
     setProgressPct(5);
     setProgressText('Connecting to GitHub repository...');
 
@@ -168,7 +171,7 @@ export function AdminStudioModal({
           branch: branch.trim() || 'main',
         },
         pat: patInput.trim(),
-        albumTitle: titleInput.trim() || 'FlipiX Memory Book',
+        albumTitle: titleInput.trim() || 'Rupa and Ravi',
         passcode: passcodeInput.trim(),
         photos: draftPhotos,
         onProgress: (pct, status) => {
@@ -176,6 +179,11 @@ export function AdminStudioModal({
           setProgressText(status);
         },
       });
+    } catch (err: unknown) {
+      const error = err as Error;
+      const msg = error.message || 'Failed to publish album to GitHub.';
+      setPublishError(msg);
+      onToast(`Publish failed: ${msg}`, 'error');
     } finally {
       setIsPublishing(false);
       setTimeout(() => {
@@ -212,28 +220,29 @@ export function AdminStudioModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-studio-title"
-      className="fixed inset-0 z-[65] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[65] bg-[#231B18]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={() => !isPublishing && onClose()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white dark:bg-[#131117] border border-[#E5DCD0] dark:border-zinc-800 rounded-3xl shadow-2xl overflow-hidden animate-scale-in my-auto"
+        className="w-full max-w-2xl bg-white border border-[#EAE0D4] rounded-3xl shadow-[0_28px_72px_rgba(62,42,30,0.24)] overflow-hidden animate-scale-in my-auto"
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#FAF6F0] dark:bg-[#0D0B11] border-b border-[#ECE4D9] dark:border-zinc-800 flex items-center justify-between gap-3">
+        <div className="px-6 py-4 bg-[#FCF8F2] border-b border-[#EFE6DA] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-600/30 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#FBF3E4] border border-[#E6D4B8] flex items-center justify-center text-[#9E6518] shrink-0">
               <Github className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h3
                 id="admin-studio-title"
-                className="font-serif text-base sm:text-lg font-semibold text-[#1F1A18] dark:text-white truncate"
+                className="font-serif text-base sm:text-lg font-semibold text-[#231B18] truncate"
               >
-                FlipiX Admin & GitHub Storage
+                FlipiX Admin &amp; GitHub Storage
               </h3>
-              <p className="text-xs text-[#736458] dark:text-zinc-400 truncate">
-                Upload photos & publish encrypted <code className="font-mono text-amber-700 dark:text-amber-300">vault.json</code> to your repo
+              <p className="text-xs text-[#736156] truncate">
+                Upload photos &amp; publish encrypted{' '}
+                <code className="font-mono text-[#9E6518]">vault.json</code> to your repo
               </p>
             </div>
           </div>
@@ -243,7 +252,7 @@ export function AdminStudioModal({
             disabled={isPublishing}
             onClick={onClose}
             aria-label="Close Admin Studio"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#66594E] dark:text-zinc-400 hover:bg-[#EFE7DC] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#736156] hover:bg-[#F3E9DD] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -252,14 +261,14 @@ export function AdminStudioModal({
         {/* Body */}
         <div className="p-5 sm:p-6 space-y-5 max-h-[75vh] overflow-y-auto">
           {/* Step 1: GitHub Connection */}
-          <div className="bg-[#FAF7F2] dark:bg-[#0D0B11] border border-[#E6DDD1] dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+          <div className="bg-[#FCF9F4] border border-[#EAE0D4] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-[#9E6518] flex items-center gap-1.5">
                 <Key className="w-3.5 h-3.5" />
-                01. GitHub Repository & Token
+                01. GitHub Repository &amp; Token
               </span>
               {patInput && (
-                <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                <span className="text-[11px] font-mono text-[#4C7A57]">
                   Token ready locally
                 </span>
               )}
@@ -267,31 +276,31 @@ export function AdminStudioModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] text-[#6E5D53] mb-1">
                   GitHub Username
                 </label>
                 <input
                   type="text"
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  placeholder="e.g. johndoe"
-                  className="w-full min-h-[40px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                  placeholder="e.g. ashishmaurya-17"
+                  className="w-full min-h-[40px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-xs font-mono text-[#231B18] focus:border-[#B87D28] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] text-[#6E5D53] mb-1">
                   Repository Name
                 </label>
                 <input
                   type="text"
                   value={repo}
                   onChange={(e) => setRepo(e.target.value)}
-                  placeholder="e.g. flipix"
-                  className="w-full min-h-[40px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                  placeholder="e.g. albumbyashish"
+                  className="w-full min-h-[40px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-xs font-mono text-[#231B18] focus:border-[#B87D28] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] text-[#6E5D53] mb-1">
                   Branch
                 </label>
                 <input
@@ -299,14 +308,14 @@ export function AdminStudioModal({
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   placeholder="main"
-                  className="w-full min-h-[40px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                  className="w-full min-h-[40px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-xs font-mono text-[#231B18] focus:border-[#B87D28] outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
-                GitHub Fine-Grained Personal Access Token (Contents: Read & Write)
+              <label className="block text-[11px] text-[#6E5D53] mb-1">
+                GitHub Fine-Grained Personal Access Token (Contents: Read &amp; Write)
               </label>
               <div className="flex gap-2">
                 <input
@@ -314,46 +323,46 @@ export function AdminStudioModal({
                   value={patInput}
                   onChange={(e) => setPatInput(e.target.value)}
                   placeholder="github_pat_11A..."
-                  className="flex-1 min-h-[42px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-xs font-mono text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                  className="flex-1 min-h-[42px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-xs font-mono text-[#231B18] focus:border-[#B87D28] outline-none"
                 />
                 <button
                   type="button"
                   disabled={isLoadingVault}
                   onClick={handleLoadExisting}
-                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#2A221E] hover:bg-[#1F1A18] dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-medium text-white transition-colors shrink-0 cursor-pointer"
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-[#2B221E] hover:bg-[#1F1815] text-xs font-medium text-white transition-colors shrink-0 cursor-pointer"
                 >
                   {isLoadingVault ? 'Loading...' : 'Load Existing'}
                 </button>
               </div>
-              <p className="text-[11px] text-[#7D6E61] dark:text-zinc-500 mt-1">
+              <p className="text-[11px] text-[#806E61] mt-1">
                 Stored only in your browser&apos;s localStorage. Never committed to GitHub.
               </p>
             </div>
           </div>
 
           {/* Step 2: Album Title & Passcode */}
-          <div className="bg-[#FAF7F2] dark:bg-[#0D0B11] border border-[#E6DDD1] dark:border-zinc-800 rounded-2xl p-4 space-y-3">
-            <span className="text-xs font-semibold text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
+          <div className="bg-[#FCF9F4] border border-[#EAE0D4] rounded-2xl p-4 space-y-3">
+            <span className="text-xs font-semibold text-[#A84A5D] flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" />
-              02. Album Title & Visitor Passcode
+              02. Album Title &amp; Visitor Passcode
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] text-[#6E5D53] mb-1">
                   3D Flipbook Cover Title
                 </label>
                 <input
                   type="text"
                   value={titleInput}
                   onChange={(e) => setTitleInput(e.target.value)}
-                  placeholder="Summer Memories 2026"
-                  className="w-full min-h-[42px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-sm text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                  placeholder="Rupa and Ravi"
+                  className="w-full min-h-[42px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-sm text-[#231B18] focus:border-[#B87D28] outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-[#6B5D52] dark:text-zinc-400 mb-1">
+                <label className="block text-[11px] text-[#6E5D53] mb-1">
                   Visitor Access Passcode (Encrypts Vault)
                 </label>
                 <input
@@ -361,23 +370,23 @@ export function AdminStudioModal({
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   placeholder="Set passcode (e.g. 2026)"
-                  className="w-full min-h-[42px] bg-white dark:bg-[#141219] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 py-2 text-sm font-mono text-amber-800 dark:text-amber-300 focus:border-amber-600 outline-none"
+                  className="w-full min-h-[42px] bg-white border border-[#E4D8C9] rounded-xl px-3 py-2 text-sm font-mono text-[#9E6518] focus:border-[#B87D28] outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Step 3: Photo Queue */}
-          <div className="bg-[#FAF7F2] dark:bg-[#0D0B11] border border-[#E6DDD1] dark:border-zinc-800 rounded-2xl p-4 space-y-4">
+          <div className="bg-[#FCF9F4] border border-[#EAE0D4] rounded-2xl p-4 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5 tabular-nums">
+              <span className="text-xs font-semibold text-[#4C7A57] flex items-center gap-1.5 tabular-nums">
                 <Images className="w-3.5 h-3.5" />
                 03. Album Pages ({draftPhotos.length})
               </span>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 text-xs font-semibold transition-colors cursor-pointer"
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EDF5EE] hover:bg-[#DFECE1] text-[#356341] border border-[#C6DFC9] text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Select Photos</span>
@@ -413,15 +422,16 @@ export function AdminStudioModal({
               }}
               className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
                 isDragging
-                  ? 'border-amber-500 bg-amber-500/10'
-                  : 'border-[#DDD3C6] dark:border-zinc-800 hover:border-amber-500/60'
+                  ? 'border-[#B87D28] bg-[#FBF4E7]'
+                  : 'border-[#E2D6C8] hover:border-[#B87D28]/60 bg-white/70'
               }`}
             >
-              <p className="text-xs font-medium text-[#3A3029] dark:text-zinc-200">
-                Drag & drop photos here or click &quot;Select Photos&quot;
+              <p className="text-xs font-medium text-[#3B2F29]">
+                Drag &amp; drop photos here or click &quot;Select Photos&quot;
               </p>
-              <p className="text-[11px] text-[#7D6E61] dark:text-zinc-500 mt-1">
-                Optimized up to 1600px JPEG and committed to <code className="font-mono">photos/</code> in your GitHub repository.
+              <p className="text-[11px] text-[#806E61] mt-1">
+                Optimized up to 1600px JPEG and committed atomically to{' '}
+                <code className="font-mono">photos/</code> in your GitHub repository.
               </p>
             </div>
 
@@ -432,16 +442,16 @@ export function AdminStudioModal({
                   return (
                     <div
                       key={photo.id}
-                      className="bg-white dark:bg-[#141219] border border-[#E6DDD1] dark:border-zinc-800 rounded-xl p-2 flex flex-col gap-2"
+                      className="bg-white border border-[#EAE0D4] rounded-xl p-2 flex flex-col gap-2"
                     >
-                      <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-black">
+                      <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F5EFE7]">
                         <img
                           src={photo.url}
                           alt={photo.caption}
                           className="w-full h-full object-cover"
                         />
                         {photo.pendingBase64 && (
-                          <span className="absolute top-1.5 left-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500 text-zinc-950 font-semibold">
+                          <span className="absolute top-1.5 left-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B87D28] text-white font-semibold">
                             New
                           </span>
                         )}
@@ -449,7 +459,7 @@ export function AdminStudioModal({
                           type="button"
                           onClick={() => removePhoto(idx)}
                           aria-label={`Remove page ${idx + 1}`}
-                          className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-black/75 hover:bg-rose-600 text-zinc-200 hover:text-white transition-colors cursor-pointer"
+                          className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-[#231B18]/75 hover:bg-[#A8384F] text-white transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>
@@ -461,10 +471,10 @@ export function AdminStudioModal({
                         onChange={(e) => updateCaption(idx, e.target.value)}
                         placeholder="Caption..."
                         aria-label={`Caption for page ${idx + 1}`}
-                        className="w-full bg-[#FAF7F2] dark:bg-[#0D0B11] border border-[#E5DCD0] dark:border-zinc-800 rounded-lg px-2 py-1 text-[11px] text-[#1F1A18] dark:text-zinc-200 outline-none focus:border-amber-500"
+                        className="w-full bg-[#FCF9F4] border border-[#EAE0D4] rounded-lg px-2 py-1 text-[11px] text-[#231B18] outline-none focus:border-[#B87D28]"
                       />
 
-                      <div className="flex items-center justify-between text-[10px] font-mono text-[#7D6E61] dark:text-zinc-500 tabular-nums">
+                      <div className="flex items-center justify-between text-[10px] font-mono text-[#806E61] tabular-nums">
                         <span>
                           p.{idx + 1}
                           {tagCount > 0 ? ` · ${tagCount} tag${tagCount === 1 ? '' : 's'}` : ''}
@@ -475,7 +485,7 @@ export function AdminStudioModal({
                             disabled={idx === 0}
                             onClick={() => movePhoto(idx, -1)}
                             aria-label={`Move page ${idx + 1} earlier`}
-                            className="px-1.5 py-0.5 rounded bg-[#EFE7DC] dark:bg-zinc-800 hover:bg-[#E4D9CB] dark:hover:bg-zinc-700 disabled:opacity-30 text-[#2A221E] dark:text-zinc-300 cursor-pointer"
+                            className="px-1.5 py-0.5 rounded bg-[#F3EAE0] hover:bg-[#E7DACB] disabled:opacity-30 text-[#2A211D] cursor-pointer"
                           >
                             ←
                           </button>
@@ -484,7 +494,7 @@ export function AdminStudioModal({
                             disabled={idx === draftPhotos.length - 1}
                             onClick={() => movePhoto(idx, 1)}
                             aria-label={`Move page ${idx + 1} later`}
-                            className="px-1.5 py-0.5 rounded bg-[#EFE7DC] dark:bg-zinc-800 hover:bg-[#E4D9CB] dark:hover:bg-zinc-700 disabled:opacity-30 text-[#2A221E] dark:text-zinc-300 cursor-pointer"
+                            className="px-1.5 py-0.5 rounded bg-[#F3EAE0] hover:bg-[#E7DACB] disabled:opacity-30 text-[#2A211D] cursor-pointer"
                           >
                             →
                           </button>
@@ -498,17 +508,17 @@ export function AdminStudioModal({
           </div>
 
           {/* GitHub Architecture Reference Toggle */}
-          <div className="text-xs text-[#736458] dark:text-zinc-400">
+          <div className="text-xs text-[#736156]">
             <button
               type="button"
               onClick={() => setShowRepoGuide((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 hover:text-amber-700 dark:hover:text-amber-300 underline underline-offset-2 cursor-pointer"
+              className="inline-flex items-center gap-1.5 hover:text-[#9E6518] underline underline-offset-2 cursor-pointer"
             >
               <FolderGit2 className="w-3.5 h-3.5" />
               <span>{showRepoGuide ? 'Hide' : 'View'} GitHub Repository Drive Layout</span>
             </button>
             {showRepoGuide && (
-              <pre className="mt-2.5 p-3 rounded-xl bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-[#E5DCD0] dark:border-zinc-800 font-mono text-[11px] leading-relaxed overflow-x-auto text-[#4B3F37] dark:text-zinc-300">
+              <pre className="mt-2.5 p-3 rounded-xl bg-[#FCF9F4] border border-[#EAE0D4] font-mono text-[11px] leading-relaxed overflow-x-auto text-[#4A3C34]">
 {`your-github-repo/
 ├── vault.json               # AES-256-GCM encrypted album manifest & tags
 ├── photos/                  # Optimized high-res album images
@@ -518,20 +528,27 @@ export function AdminStudioModal({
             )}
           </div>
 
+          {/* Publish Error Banner */}
+          {publishError && (
+            <div
+              role="alert"
+              className="bg-[#FDF1F3] border border-[#E5AEBA] rounded-2xl p-3.5 text-xs text-[#8E2A40]"
+            >
+              <p className="font-semibold mb-0.5">GitHub Publish Error</p>
+              <p>{publishError}</p>
+            </div>
+          )}
+
           {/* Publish Progress Bar */}
           {isPublishing && (
-            <div className="bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-amber-500/40 rounded-2xl p-3.5 space-y-2">
+            <div className="bg-[#FCF9F4] border border-[#DFCCA8] rounded-2xl p-3.5 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-amber-800 dark:text-amber-300 font-medium">
-                  {progressText}
-                </span>
-                <span className="font-mono text-[#736458] dark:text-zinc-400 tabular-nums">
-                  {progressPct}%
-                </span>
+                <span className="text-[#8A5A16] font-medium">{progressText}</span>
+                <span className="font-mono text-[#736156] tabular-nums">{progressPct}%</span>
               </div>
-              <div className="w-full h-2 bg-[#E9DFD3] dark:bg-zinc-800 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-[#EFE6DA] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-[#B87D28] to-[#C96D7E] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -540,16 +557,16 @@ export function AdminStudioModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-[#FAF6F0] dark:bg-[#0D0B11] border-t border-[#ECE4D9] dark:border-zinc-800 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-[#7D6E61] dark:text-zinc-500 hidden sm:block">
-            Hosted & stored 100% on your GitHub repository.
+        <div className="px-6 py-4 bg-[#FCF8F2] border-t border-[#EFE6DA] flex items-center justify-between gap-3">
+          <p className="text-[11px] text-[#806E61] hidden sm:block">
+            Hosted &amp; stored 100% on your GitHub repository.
           </p>
           <div className="flex items-center gap-2.5 ml-auto">
             <button
               type="button"
               disabled={isPublishing}
               onClick={onClose}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#EFE7DC] hover:bg-[#E4D9CB] dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs sm:text-sm font-medium text-[#2A221E] dark:text-zinc-200 transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#F3EAE0] hover:bg-[#E7DACB] text-xs sm:text-sm font-medium text-[#2A211D] transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -557,7 +574,7 @@ export function AdminStudioModal({
               type="button"
               disabled={isPublishing}
               onClick={handlePublish}
-              className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 dark:from-amber-500 dark:to-amber-600 dark:hover:from-amber-400 dark:hover:to-amber-500 text-white dark:text-zinc-950 text-xs sm:text-sm font-semibold shadow-lg shadow-amber-700/15 dark:shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
+              className="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-[#B87D28]/20 disabled:opacity-50 transition-all cursor-pointer"
             >
               <CloudUpload className="w-4 h-4" />
               <span>{isPublishing ? 'Publishing...' : 'Save & Publish to GitHub'}</span>

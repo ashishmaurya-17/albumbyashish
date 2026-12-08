@@ -75,7 +75,7 @@ export function ShareModal({
   const shareUrl = buildShareUrl();
   const shareText = focusedPhoto
     ? `View "${focusedPhoto.caption}" in ${albumTitle} on FlipiX (tag yourself & explore the 3D album):`
-    : `Explore "${albumTitle}" — our 3D encrypted photo album on FlipiX:`;
+    : `Explore "${albumTitle}" — our 3D floral photo album on FlipiX:`;
 
   const handleCopy = async () => {
     try {
@@ -128,22 +128,22 @@ export function ShareModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-modal-title"
-      className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#231B18]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg bg-white dark:bg-[#131117] border border-[#E5DCD0] dark:border-zinc-800 rounded-3xl shadow-2xl overflow-hidden animate-scale-in my-auto"
+        className="w-full max-w-lg bg-white border border-[#EAE0D4] rounded-3xl shadow-[0_28px_72px_rgba(62,42,30,0.22)] overflow-hidden animate-scale-in my-auto"
       >
-        <div className="px-6 py-4 border-b border-[#ECE4D9] dark:border-zinc-800 flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FCF8F2] border-b border-[#EFE6DA] flex items-center justify-between">
           <div>
             <h3
               id="share-modal-title"
-              className="font-serif text-lg font-semibold text-[#1F1A18] dark:text-white"
+              className="font-serif text-lg font-semibold text-[#231B18]"
             >
               Share & Collaborative Tracking
             </h3>
-            <p className="text-xs text-[#736458] dark:text-zinc-400">
+            <p className="text-xs text-[#736156]">
               Passcode is never placed in the URL — share it privately with guests
             </p>
           </div>
@@ -151,7 +151,7 @@ export function ShareModal({
             type="button"
             onClick={onClose}
             aria-label="Close share dialog"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#66594E] dark:text-zinc-400 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#736156] hover:bg-[#F3E9DD] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -162,7 +162,7 @@ export function ShareModal({
           <div className="space-y-2.5">
             <label
               htmlFor="share-link-field"
-              className="block text-xs font-semibold text-[#3B3029] dark:text-zinc-200"
+              className="block text-xs font-semibold text-[#3B2F29]"
             >
               Album Spread Deep Link
             </label>
@@ -172,12 +172,12 @@ export function ShareModal({
                 type="text"
                 readOnly
                 value={shareUrl}
-                className="flex-1 min-h-[44px] bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3 text-xs font-mono text-[#4B3F37] dark:text-zinc-300 outline-none"
+                className="flex-1 min-h-[44px] bg-[#FCF9F4] border border-[#E4D8C9] rounded-xl px-3 text-xs font-mono text-[#5E4E44] outline-none"
               />
               <button
                 type="button"
                 onClick={handleCopy}
-                className="min-h-[44px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all shrink-0 cursor-pointer"
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -190,9 +190,9 @@ export function ShareModal({
             <button
               type="button"
               onClick={handleNativeShare}
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 hover:border-amber-600/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE0D4] hover:border-[#B87D28]/60 hover:bg-[#FBF6EE] text-xs font-medium text-[#2A211D] transition-colors cursor-pointer"
             >
-              <Share2 className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+              <Share2 className="w-3.5 h-3.5 text-[#B87D28]" />
               <span>Share</span>
             </button>
 
@@ -201,9 +201,9 @@ export function ShareModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onRecordShare('WhatsApp')}
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 hover:border-emerald-600/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE0D4] hover:border-emerald-600/50 hover:bg-emerald-50/40 text-xs font-medium text-[#2A211D] transition-colors"
             >
-              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-700" />
               <span>WhatsApp</span>
             </a>
 
@@ -212,18 +212,18 @@ export function ShareModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onRecordShare('Telegram')}
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 hover:border-sky-600/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE0D4] hover:border-sky-600/50 hover:bg-sky-50/40 text-xs font-medium text-[#2A211D] transition-colors"
             >
-              <Send className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <Send className="w-3.5 h-3.5 text-sky-700" />
               <span>Telegram</span>
             </a>
 
             <a
               href={emailHref}
               onClick={() => onRecordShare('Email')}
-              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#E5DCD0] dark:border-zinc-800 hover:border-rose-500/50 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors"
+              className="min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#EAE0D4] hover:border-[#C96D7E]/60 hover:bg-[#FDF2F4] text-xs font-medium text-[#2A211D] transition-colors"
             >
-              <Mail className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              <Mail className="w-3.5 h-3.5 text-[#C96D7E]" />
               <span>Email</span>
             </a>
           </div>
@@ -234,20 +234,20 @@ export function ShareModal({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onRecordShare('X / Twitter')}
-              className="text-xs text-[#75665A] dark:text-zinc-400 hover:text-amber-700 dark:hover:text-amber-300 underline underline-offset-2"
+              className="text-xs text-[#736156] hover:text-[#B87D28] underline underline-offset-2"
             >
               Post link to X
             </a>
           </div>
 
           {/* Collaborative Guestbook / Identity Check-In */}
-          <div className="pt-4 border-t border-[#ECE4D9] dark:border-zinc-800 space-y-3">
+          <div className="pt-4 border-t border-[#EFE6DA] space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#3B3029] dark:text-zinc-200 flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+              <span className="text-xs font-semibold text-[#3B2F29] flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-[#C96D7E]" />
                 Collaborative Album Check-in
               </span>
-              <span className="text-xs font-mono text-[#7D6E61] dark:text-zinc-500 tabular-nums">
+              <span className="text-xs font-mono text-[#8A7566] tabular-nums">
                 {guestbook.length} checked in
               </span>
             </div>
@@ -259,11 +259,11 @@ export function ShareModal({
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Identify yourself in this album..."
                 aria-label="Your name for collaborative check-in"
-                className="flex-1 min-h-[44px] bg-[#FAF7F2] dark:bg-[#0B0A0E] border border-[#DDD3C6] dark:border-zinc-800 rounded-xl px-3.5 text-sm text-[#1F1A18] dark:text-white focus:border-amber-600 outline-none"
+                className="flex-1 min-h-[44px] bg-[#FCF9F4] border border-[#E4D8C9] rounded-xl px-3.5 text-sm text-[#231B18] focus:border-[#B87D28] outline-none"
               />
               <button
                 type="submit"
-                className="min-h-[44px] px-4 rounded-xl bg-[#2A221E] hover:bg-[#1F1A18] dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-[#2B221E] hover:bg-[#1F1815] text-xs font-semibold text-white inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
               >
                 <UserCheck className="w-4 h-4" />
                 <span>Check In</span>
@@ -271,16 +271,16 @@ export function ShareModal({
             </form>
 
             {guestbook.length > 0 && (
-              <ul className="divide-y divide-[#EFE8DE] dark:divide-zinc-800/80 max-h-40 overflow-y-auto">
+              <ul className="divide-y divide-[#F3EBE1] max-h-40 overflow-y-auto">
                 {guestbook.map((guest) => (
                   <li
                     key={guest.id}
                     className="py-2 flex items-center justify-between text-xs gap-2"
                   >
-                    <span className="font-medium text-[#2A221E] dark:text-zinc-200 truncate">
+                    <span className="font-medium text-[#2A211D] truncate">
                       {guest.name}
                     </span>
-                    <span className="font-mono text-[11px] text-[#7D6E61] dark:text-zinc-400 shrink-0 tabular-nums">
+                    <span className="font-mono text-[11px] text-[#806E61] shrink-0 tabular-nums">
                       {guest.pagesViewed} viewed · {guest.tagsAdded} tags
                     </span>
                   </li>

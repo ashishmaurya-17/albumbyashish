@@ -37,7 +37,6 @@ export async function downloadOriginalPhoto(photo: PhotoItem): Promise<void> {
     const blobUrl = URL.createObjectURL(blob);
     triggerBrowserDownload(blobUrl, safeName);
   } catch {
-    // Fallback: draw onto canvas or direct download link
     triggerBrowserDownload(photo.url, safeName);
   }
 }
@@ -57,7 +56,7 @@ export async function downloadBotanicalPostcard(
   });
 
   const cardWidth = 1200;
-  const cardHeight = 1480;
+  const cardHeight = 1500;
   const canvas = document.createElement('canvas');
   canvas.width = cardWidth;
   canvas.height = cardHeight;
@@ -67,34 +66,48 @@ export async function downloadBotanicalPostcard(
     return;
   }
 
-  // Warm herbarium linen card background
-  ctx.fillStyle = '#FAF6F0';
+  // Royal Ivory & Soft Blush Radial Card Backdrop
+  const bg = ctx.createRadialGradient(600, 320, 80, 600, 750, 960);
+  bg.addColorStop(0, '#FFFDF9');
+  bg.addColorStop(0.65, '#FCF6EE');
+  bg.addColorStop(1, '#F7E9EC');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, cardWidth, cardHeight);
 
-  // Outer botanical gold double hairline border
-  ctx.strokeStyle = 'rgba(180, 115, 24, 0.35)';
-  ctx.lineWidth = 2;
+  // Double Burnished Gold Embossed Border
+  ctx.strokeStyle = 'rgba(184, 125, 40, 0.5)';
+  ctx.lineWidth = 2.2;
   ctx.strokeRect(38, 38, cardWidth - 76, cardHeight - 76);
-  ctx.strokeStyle = 'rgba(180, 115, 24, 0.16)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(50, 50, cardWidth - 100, cardHeight - 100);
+  ctx.strokeStyle = 'rgba(201, 109, 126, 0.28)';
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(52, 52, cardWidth - 104, cardHeight - 104);
 
-  // Top album header
-  ctx.fillStyle = '#8A6B4A';
+  // Top Album Title Inscription
+  ctx.fillStyle = '#9E6D2C';
   ctx.font = '500 20px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(albumTitle.toUpperCase(), cardWidth / 2, 108);
+  ctx.fillText(albumTitle.toUpperCase(), cardWidth / 2, 110);
 
-  // Photo frame area
-  const frameX = 88;
-  const frameY = 148;
-  const frameW = cardWidth - 176;
-  const frameH = 980;
+  // Museum Mat Outer Frame
+  const matX = 76;
+  const matY = 144;
+  const matW = cardWidth - 152;
+  const matH = 996;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(matX, matY, matW, matH);
+  ctx.strokeStyle = '#E5D8C8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(matX, matY, matW, matH);
 
-  ctx.fillStyle = '#181416';
+  // Inner Photo Well
+  const frameX = matX + 26;
+  const frameY = matY + 26;
+  const frameW = matW - 52;
+  const frameH = matH - 52;
+
+  ctx.fillStyle = '#F7F1E8';
   ctx.fillRect(frameX, frameY, frameW, frameH);
 
-  // Contain image within frame cleanly
   const imgAspect = img.naturalWidth / img.naturalHeight;
   const frameAspect = frameW / frameH;
   let drawW = frameW;
@@ -112,30 +125,39 @@ export async function downloadBotanicalPostcard(
 
   ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
-  // Caption & tagged names below frame
-  ctx.fillStyle = '#1F1A18';
+  // Caption & Blush-Gold Filigree Divider
+  ctx.fillStyle = '#231B18';
   ctx.font = 'italic 600 40px "Playfair Display", Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText(photo.caption || 'FlipiX Keepsake', cardWidth / 2, 1222, cardWidth - 180);
+  ctx.fillText(photo.caption || 'FlipiX Keepsake', cardWidth / 2, 1230, cardWidth - 180);
 
-  // Divider sprig line
-  ctx.strokeStyle = 'rgba(180, 115, 24, 0.45)';
+  ctx.strokeStyle = 'rgba(184, 125, 40, 0.55)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(cardWidth / 2 - 90, 1258);
-  ctx.lineTo(cardWidth / 2 + 90, 1258);
+  ctx.moveTo(cardWidth / 2 - 110, 1266);
+  ctx.lineTo(cardWidth / 2 + 110, 1266);
   ctx.stroke();
+
+  // Small Blush Rose Diamond at Center of Divider
+  ctx.fillStyle = '#C96D7E';
+  ctx.beginPath();
+  ctx.moveTo(cardWidth / 2, 1258);
+  ctx.lineTo(cardWidth / 2 + 8, 1266);
+  ctx.lineTo(cardWidth / 2, 1274);
+  ctx.lineTo(cardWidth / 2 - 8, 1266);
+  ctx.closePath();
+  ctx.fill();
 
   if (taggedNames.length > 0) {
     ctx.fillStyle = '#6B5548';
     ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`With: ${taggedNames.join('  ·  ')}`, cardWidth / 2, 1312, cardWidth - 180);
+    ctx.fillText(`With: ${taggedNames.join('  ·  ')}`, cardWidth / 2, 1322, cardWidth - 180);
   }
 
-  ctx.fillStyle = '#9B897B';
+  ctx.fillStyle = '#9C8778';
   ctx.font = '400 18px "JetBrains Mono", monospace';
-  ctx.fillText(`FlipiX 3D Vault  ·  ${new Date().toLocaleDateString()}`, cardWidth / 2, 1388);
+  ctx.fillText(`FlipiX Royal Floral Keepsake  ·  ${new Date().toLocaleDateString()}`, cardWidth / 2, 1404);
 
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.93);
   triggerBrowserDownload(dataUrl, `${sanitizeFilename(photo.caption)}-keepsake.jpg`);
 }

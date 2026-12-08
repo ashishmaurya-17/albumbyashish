@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -7,43 +6,51 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+:root {
+  --ivory-canvas: #fdfbf7;
+  --ivory-silk: #fbf6ee;
+  --alabaster-card: #ffffff;
+  --blush-tint: #f8e8ea;
+  --blush-rose: #c96d7e;
+  --burnished-gold: #b87d28;
+  --burnished-gold-deep: #966118;
+  --champagne-border: #e9dfd3;
+  --espresso-ink: #231b18;
+  --umber-muted: #6e5d53;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    background-color: var(--ivory-canvas);
+    color: var(--espresso-ink);
   }
 
   :focus-visible {
-    outline: 2px solid #d97706;
+    outline: 2px solid #b87d28;
     outline-offset: 2px;
-  }
-
-  .dark :focus-visible {
-    outline-color: #f59e0b;
   }
 }
 
-/* Custom Scrollbar */
+/* Custom Ivory & Gold Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #faf5ed;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 148, 134, 0.35);
+  background: rgba(184, 125, 40, 0.32);
   border-radius: 999px;
 }
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.4);
-}
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(180, 115, 24, 0.55);
+  background: rgba(184, 125, 40, 0.58);
 }
 
 /* ==========================================
-   ANIMATIONS (COMPOSITOR-ONLY)
+   ANIMATIONS (COMPOSITOR-ONLY GPU)
 ========================================== */
 @keyframes shake {
   10%, 90% { transform: translate3d(-1px, 0, 0); }
@@ -57,24 +64,51 @@
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes petalFloat {
+@keyframes petalFallSoft {
   0% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0.28;
+    transform: translate3d(0, -10vh, 0) rotate(0deg) scale(0.9);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
   }
   50% {
-    transform: translate3d(14px, -18px, 0) rotate(14deg);
-    opacity: 0.52;
+    transform: translate3d(34px, 46vh, 0) rotate(125deg) scale(1);
+    opacity: 0.55;
+  }
+  88% {
+    opacity: 0.45;
   }
   100% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
-    opacity: 0.28;
+    transform: translate3d(-18px, 104vh, 0) rotate(260deg) scale(0.85);
+    opacity: 0;
+  }
+}
+
+@keyframes petalFallReverse {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(20deg) scale(0.85);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.6;
+  }
+  52% {
+    transform: translate3d(-38px, 48vh, 0) rotate(-110deg) scale(1.02);
+    opacity: 0.5;
+  }
+  88% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translate3d(22px, 105vh, 0) rotate(-240deg) scale(0.8);
+    opacity: 0;
   }
 }
 
 @keyframes shimmerPulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.85; }
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
 }
 
 .animate-shake {
@@ -82,11 +116,16 @@
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-petal {
-  animation: petalFloat 9s ease-in-out infinite;
+.animate-petal-fall {
+  animation: petalFallSoft 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-petal-fall-reverse {
+  animation: petalFallReverse 21s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -95,10 +134,10 @@
 }
 
 /* ==========================================
-   3D FLIPBOOK ENGINE CSS
+   3D IVORY SILK FLIPBOOK ENGINE CSS
 ========================================== */
 .book-scene {
-  perspective: 2200px;
+  perspective: 2400px;
   user-select: none;
   -webkit-user-select: none;
   touch-action: pan-y;
@@ -107,10 +146,10 @@
 .book-stage {
   position: relative;
   width: 100%;
-  max-width: 980px;
-  height: 60vh;
-  min-height: 390px;
-  max-height: 640px;
+  max-width: 1000px;
+  height: 62vh;
+  min-height: 410px;
+  max-height: 660px;
   transform-style: preserve-3d;
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
@@ -124,16 +163,16 @@
   height: 100%;
   transform-origin: left center;
   transform-style: preserve-3d;
-  transition: transform 0.82s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
+  transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1), opacity 0.4s ease;
   will-change: transform;
   cursor: pointer;
 }
 
 @media (max-width: 640px) {
   .book-stage {
-    height: 58vh;
-    min-height: 360px;
-    max-height: 540px;
+    height: 60vh;
+    min-height: 380px;
+    max-height: 560px;
   }
   .book-leaf {
     width: 94%;
@@ -165,22 +204,20 @@
 }
 
 .leaf-front {
-  border-radius: 4px 18px 18px 4px;
-  box-shadow: inset 18px 0 28px -14px rgba(0, 0, 0, 0.28), 10px 14px 32px rgba(24, 18, 14, 0.16);
-}
-
-.dark .leaf-front {
-  box-shadow: inset 18px 0 28px -12px rgba(0, 0, 0, 0.78), 10px 14px 32px rgba(0, 0, 0, 0.65);
+  border-radius: 5px 20px 20px 5px;
+  box-shadow:
+    inset 20px 0 28px -16px rgba(92, 68, 46, 0.22),
+    inset -2px 0 6px rgba(184, 125, 40, 0.08),
+    12px 18px 38px rgba(74, 52, 38, 0.14);
 }
 
 .leaf-back {
   transform: rotateY(180deg);
-  border-radius: 18px 4px 4px 18px;
-  box-shadow: inset -18px 0 28px -14px rgba(0, 0, 0, 0.28), -10px 14px 32px rgba(24, 18, 14, 0.16);
-}
-
-.dark .leaf-back {
-  box-shadow: inset -18px 0 28px -12px rgba(0, 0, 0, 0.78), -10px 14px 32px rgba(0, 0, 0, 0.65);
+  border-radius: 20px 5px 5px 20px;
+  box-shadow:
+    inset -20px 0 28px -16px rgba(92, 68, 46, 0.22),
+    inset 2px 0 6px rgba(184, 125, 40, 0.08),
+    -12px 18px 38px rgba(74, 52, 38, 0.14);
 }
 
 .book-spine-shadow {
@@ -188,29 +225,18 @@
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 36px;
+  width: 38px;
   transform: translateX(-50%);
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(28, 22, 18, 0.22) 47%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(28, 22, 18, 0.22) 53%,
+    rgba(110, 82, 58, 0.18) 46%,
+    rgba(255, 252, 247, 0.72) 50%,
+    rgba(110, 82, 58, 0.18) 54%,
     transparent 100%
   );
   pointer-events: none;
   z-index: 40;
-}
-
-.dark .book-spine-shadow {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.7) 48%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(0, 0, 0, 0.7) 52%,
-    transparent 100%
-  );
 }
 
 @media (max-width: 640px) {
@@ -219,15 +245,39 @@
   }
 }
 
-/* Botanical Hardcover Texture (Light & Dark) */
-.cover-botanical {
-  background: radial-gradient(circle at 28% 20%, #3a2b34 0%, #241b21 62%, #181116 100%);
-  border: 1px solid rgba(217, 155, 67, 0.38);
+/* Ivory Silk & Gold-Embossed Hardcover */
+.cover-ivory-silk {
+  background:
+    radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.95) 0%, rgba(252, 246, 237, 0.96) 52%, rgba(244, 233, 220, 0.98) 100%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(184, 125, 40, 0.025) 0px,
+      rgba(184, 125, 40, 0.025) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+  box-shadow:
+    inset 0 0 0 1px rgba(184, 125, 40, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.dark .cover-botanical {
-  background: radial-gradient(circle at 30% 20%, #281f2a 0%, #151118 72%, #0c0a0f 100%);
-  border: 1px solid rgba(245, 158, 11, 0.28);
+/* Cotton Paper Interior Page */
+.page-cotton-paper {
+  background: linear-gradient(180deg, #fffdf9 0%, #fcf8f1 100%);
+}
+
+/* Recessed Museum Mat Photo Frame */
+.museum-mat-frame {
+  background: #ffffff;
+  padding: 10px;
+  border: 1px solid #eadfd2;
+  box-shadow:
+    inset 0 0 0 1px rgba(184, 125, 40, 0.12),
+    0 2px 10px rgba(72, 52, 38, 0.06);
+}
+
+.museum-mat-well {
+  box-shadow: inset 0 1px 4px rgba(58, 42, 30, 0.16);
 }
 
 /* Reduced Motion Compliance */
@@ -235,7 +285,8 @@
   html {
     scroll-behavior: auto;
   }
-  .animate-petal,
+  .animate-petal-fall,
+  .animate-petal-fall-reverse,
   .animate-shake,
   .animate-shimmer {
     animation: none !important;

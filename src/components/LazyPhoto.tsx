@@ -55,21 +55,21 @@ export function LazyPhoto({
       ref={containerRef}
       className={`relative w-full h-full flex items-center justify-center overflow-hidden ${className}`}
     >
-      {/* Botanical Shimmer Skeleton while lazy-loading */}
+      {/* Ivory & Blush Botanical Shimmer Skeleton while lazy-loading */}
       {!loaded && !failed && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 flex flex-col items-center justify-center bg-[#F1EBE2] dark:bg-[#17141B] animate-shimmer"
+          className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#FBF6EE] to-[#F7EAEB] animate-shimmer"
         >
-          <Flower2 className="w-6 h-6 text-amber-700/40 dark:text-amber-400/35" />
+          <Flower2 className="w-6 h-6 text-[#C96D7E]/45" />
         </div>
       )}
 
-      {/* Zero-Broken-Image Botanical Fallback */}
+      {/* Zero-Broken-Image Royal Ivory Botanical Fallback */}
       {failed ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#F3ECE3] to-[#E9DFD3] dark:from-[#1B1720] dark:to-[#120F16]">
-          <Flower2 className="w-7 h-7 text-amber-700/60 dark:text-amber-400/60 mb-2" />
-          <p className="text-xs font-serif text-[#3B302A] dark:text-zinc-300 line-clamp-2">
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-gradient-to-br from-[#FBF6EE] to-[#F5E6E8]">
+          <Flower2 className="w-7 h-7 text-[#B87D28]/70 mb-2" />
+          <p className="text-xs font-serif text-[#4A3B33] line-clamp-2">
             {alt || 'Memory unavailable'}
           </p>
         </div>

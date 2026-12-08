@@ -11,6 +11,12 @@ export const STORAGE_KEYS = {
   PROGRESS_PREFIX: 'flipix_progress_',
 };
 
+export const DEFAULT_REPO_CONFIG: RepoConfig = {
+  owner: 'ashishmaurya-17',
+  repo: 'albumbyashish',
+  branch: 'main',
+};
+
 export function detectGitHubRepo(): RepoConfig {
   const params = new URLSearchParams(window.location.search);
   const urlOwner = params.get('owner')?.trim() || '';
@@ -19,7 +25,8 @@ export function detectGitHubRepo(): RepoConfig {
 
   let detectedOwner = urlOwner || localStorage.getItem(STORAGE_KEYS.REPO_OWNER) || '';
   let detectedRepo = urlRepo || localStorage.getItem(STORAGE_KEYS.REPO_NAME) || '';
-  const detectedBranch = urlBranch || localStorage.getItem(STORAGE_KEYS.REPO_BRANCH) || 'main';
+  const detectedBranch =
+    urlBranch || localStorage.getItem(STORAGE_KEYS.REPO_BRANCH) || DEFAULT_REPO_CONFIG.branch;
 
   const host = window.location.hostname;
   const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -30,14 +37,42 @@ export function detectGitHubRepo(): RepoConfig {
   }
 
   return {
-    owner: detectedOwner,
-    repo: detectedRepo,
-    branch: detectedBranch,
+    owner: detectedOwner || DEFAULT_REPO_CONFIG.owner,
+    repo: detectedRepo || DEFAULT_REPO_CONFIG.repo,
+    branch: detectedBranch || DEFAULT_REPO_CONFIG.branch,
   };
 }
 
 export function buildRawPhotoUrl(config: RepoConfig, filePath: string): string {
   return `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.branch}/${filePath}`;
+}
+
+async function fetchWithRetry(
+  url: string,
+  init: RequestInit,
+  retries = 3
+): Promise<Response> {
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, init);
+      if (
+        (res.status === 409 || res.status === 429 || res.status >= 500) &&
+        attempt < retries
+      ) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastError = err as Error;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+        continue;
+      }
+    }
+  }
+  throw lastError || new Error('Network error contacting GitHub API.');
 }
 
 export async function fetchEncryptedJsonFromGitHub(
@@ -60,7 +95,7 @@ export async function fetchEncryptedJsonFromGitHub(
     headers.Authorization = `Bearer ${pat}`;
   }
 
-  const res = await fetch(apiUrl, { headers, cache: 'no-store' });
+  const res = await fetchWithRetry(apiUrl, { headers, cache: 'no-store' });
   if (res.status === 404) {
     throw new Error('VAULT_NOT_FOUND');
   }
@@ -123,7 +158,7 @@ export async function uploadFileToGitHub(
     body.sha = existingSha;
   }
 
-  const res = await fetch(url, {
+  const res = await fetchWithRetry(url, {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${pat}`,
@@ -150,6 +185,170 @@ export async function uploadJsonToGitHub(
   const jsonString = JSON.stringify(payload, null, 2);
   const base64 = bytesToBase64(new TextEncoder().encode(jsonString));
   return uploadFileToGitHub(config, pat, filePath, base64, commitMessage);
+}
+
+/**
+ * Publishes multiple files (e.g. 35+ photos + vault.json) in a single atomic Git commit
+ * using the GitHub Git Data API to avoid secondary rate limits and partial commits.
+ * Automatically falls back to sequential Contents API if the repository has no initial commit.
+ */
+export async function publishFilesBatchToGitHub(
+  config: RepoConfig,
+  pat: string,
+  files: Array<{ path: string; base64: string }>,
+  commitMessage: string,
+  onProgress?: (pct: number, status: string) => void
+): Promise<void> {
+  if (!config.owner || !config.repo || !pat) {
+    throw new Error('Repository owner, name, and Personal Access Token are required.');
+  }
+
+  const baseApi = `https://api.github.com/repos/${encodeURIComponent(
+    config.owner
+  )}/${encodeURIComponent(config.repo)}`;
+  const authHeaders = {
+    Authorization: `Bearer ${pat}`,
+    Accept: 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json',
+  };
+
+  // Step 1: Check branch head ref (409 or 404 means empty repo -> fallback to Contents API)
+  onProgress?.(4, `Checking ${config.owner}/${config.repo} (${config.branch})...`);
+  const refRes = await fetchWithRetry(
+    `${baseApi}/git/ref/heads/${encodeURIComponent(config.branch)}?t=${Date.now()}`,
+    { headers: authHeaders, cache: 'no-store' }
+  );
+
+  if (refRes.status === 401 || refRes.status === 403) {
+    const errData = await refRes.json().catch(() => ({}));
+    throw new Error(
+      errData.message ||
+        'GitHub token unauthorized. Ensure Fine-Grained PAT has Contents: Read & Write for this repository.'
+    );
+  }
+
+  if (!refRes.ok) {
+    // Fallback for brand-new empty repositories without an initial commit
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const pct = Math.round(((i + 1) / files.length) * 95);
+      onProgress?.(pct, `Uploading ${f.path} (${i + 1}/${files.length})...`);
+      await uploadFileToGitHub(config, pat, f.path, f.base64, `${commitMessage}: ${f.path}`);
+      if (i < files.length - 1) {
+        await new Promise((r) => setTimeout(r, 220));
+      }
+    }
+    onProgress?.(100, 'Published to GitHub!');
+    return;
+  }
+
+  const refData = await refRes.json();
+  const headCommitSha: string = refData.object.sha;
+
+  const commitRes = await fetchWithRetry(`${baseApi}/git/commits/${headCommitSha}`, {
+    headers: authHeaders,
+    cache: 'no-store',
+  });
+  if (!commitRes.ok) {
+    throw new Error(`Could not read latest commit on branch "${config.branch}".`);
+  }
+  const commitData = await commitRes.json();
+  const baseTreeSha: string = commitData.tree.sha;
+
+  // Step 2: Upload all file blobs with paced concurrency (3 at a time)
+  const treeEntries: Array<{
+    path: string;
+    mode: '100644';
+    type: 'blob';
+    sha: string;
+  }> = [];
+
+  let uploadedCount = 0;
+  const concurrency = 3;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < files.length) {
+      const idx = cursor++;
+      const item = files[idx];
+      const blobRes = await fetchWithRetry(`${baseApi}/git/blobs`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          content: item.base64,
+          encoding: 'base64',
+        }),
+      });
+      if (!blobRes.ok) {
+        const errData = await blobRes.json().catch(() => ({}));
+        throw new Error(errData.message || `Failed uploading ${item.path} (${blobRes.status})`);
+      }
+      const blobData = await blobRes.json();
+      treeEntries.push({
+        path: item.path,
+        mode: '100644',
+        type: 'blob',
+        sha: blobData.sha,
+      });
+
+      uploadedCount++;
+      const pct = Math.min(88, Math.round((uploadedCount / files.length) * 84) + 5);
+      onProgress?.(pct, `Uploaded ${uploadedCount}/${files.length}: ${item.path}`);
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, files.length) }, () => worker())
+  );
+
+  // Step 3: Create tree, commit, and update branch ref atomically
+  onProgress?.(92, 'Creating Git tree & commit...');
+  const treeRes = await fetchWithRetry(`${baseApi}/git/trees`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      base_tree: baseTreeSha,
+      tree: treeEntries,
+    }),
+  });
+  if (!treeRes.ok) {
+    const errData = await treeRes.json().catch(() => ({}));
+    throw new Error(errData.message || `Failed to create Git tree (${treeRes.status})`);
+  }
+  const treeData = await treeRes.json();
+
+  const newCommitRes = await fetchWithRetry(`${baseApi}/git/commits`, {
+    method: 'POST',
+    headers: authHeaders,
+    body: JSON.stringify({
+      message: commitMessage,
+      tree: treeData.sha,
+      parents: [headCommitSha],
+    }),
+  });
+  if (!newCommitRes.ok) {
+    const errData = await newCommitRes.json().catch(() => ({}));
+    throw new Error(errData.message || `Failed to create commit (${newCommitRes.status})`);
+  }
+  const newCommitData = await newCommitRes.json();
+
+  onProgress?.(97, `Updating branch "${config.branch}"...`);
+  const patchRefRes = await fetchWithRetry(
+    `${baseApi}/git/refs/heads/${encodeURIComponent(config.branch)}`,
+    {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({
+        sha: newCommitData.sha,
+      }),
+    }
+  );
+  if (!patchRefRes.ok) {
+    const errData = await patchRefRes.json().catch(() => ({}));
+    throw new Error(errData.message || `Failed updating branch ref (${patchRefRes.status})`);
+  }
+
+  onProgress?.(100, 'Published to GitHub!');
 }
 
 export function compressImageToJpegBase64(

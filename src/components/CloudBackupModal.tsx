@@ -78,25 +78,25 @@ export function CloudBackupModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cloud-backup-title"
-      className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[60] bg-[#231B18]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl bg-white dark:bg-[#131117] border border-[#E5DCD0] dark:border-zinc-800 rounded-3xl shadow-2xl overflow-hidden animate-scale-in my-auto"
+        className="w-full max-w-xl bg-white border border-[#EAE0D4] rounded-3xl shadow-[0_28px_72px_rgba(62,42,30,0.22)] overflow-hidden animate-scale-in my-auto"
       >
-        <div className="px-6 py-4 border-b border-[#ECE4D9] dark:border-zinc-800 flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#FCF8F2] border-b border-[#EFE6DA] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <Cloud className="w-5 h-5 text-amber-700 dark:text-amber-400" />
+            <Cloud className="w-5 h-5 text-[#B87D28]" />
             <div>
               <h3
                 id="cloud-backup-title"
-                className="font-serif text-lg font-semibold text-[#1F1A18] dark:text-white"
+                className="font-serif text-lg font-semibold text-[#231B18]"
               >
                 Secure GitHub Cloud Backup
               </h3>
-              <p className="text-xs text-[#736458] dark:text-zinc-400">
-                AES-256-GCM encrypted progress, person tags & activity sync
+              <p className="text-xs text-[#736156]">
+                AES-256-GCM encrypted progress, person tags &amp; activity sync
               </p>
             </div>
           </div>
@@ -105,7 +105,7 @@ export function CloudBackupModal({
             type="button"
             onClick={onClose}
             aria-label="Close cloud backup dialog"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#66594E] dark:text-zinc-400 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-[#736156] hover:bg-[#F3E9DD] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -113,13 +113,13 @@ export function CloudBackupModal({
 
         <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
           {/* Clean Unboxed Status Summary */}
-          <div className="p-4 rounded-2xl bg-[#FAF7F2] dark:bg-[#0D0B11] border border-[#E6DDD1] dark:border-zinc-800 space-y-2">
+          <div className="p-4 rounded-2xl bg-[#FCF9F4] border border-[#EAE0D4] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#6B5D52] dark:text-zinc-400 flex items-center gap-1.5">
-                <GitBranch className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+              <span className="text-[#6E5D53] flex items-center gap-1.5">
+                <GitBranch className="w-3.5 h-3.5 text-[#B87D28]" />
                 Storage Repository
               </span>
-              <span className="font-mono text-[#1F1A18] dark:text-zinc-200">
+              <span className="font-mono text-[#231B18]">
                 {repoConfig.owner && repoConfig.repo
                   ? `${repoConfig.owner}/${repoConfig.repo} (${repoConfig.branch})`
                   : 'Local Sample Mode'}
@@ -127,11 +127,11 @@ export function CloudBackupModal({
             </div>
 
             <div className="flex items-center justify-between text-xs">
-              <span className="text-[#6B5D52] dark:text-zinc-400 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-[#6E5D53] flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#4C7A57]" />
                 Sync State
               </span>
-              <span className="font-mono text-[#1F1A18] dark:text-zinc-200 tabular-nums">
+              <span className="font-mono text-[#231B18] tabular-nums">
                 {pendingChanges > 0
                   ? `${pendingChanges} local update${pendingChanges === 1 ? '' : 's'} ready`
                   : 'Synchronized'}
@@ -142,8 +142,9 @@ export function CloudBackupModal({
 
           {/* GitHub Repository Cloud Sync Actions */}
           <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-[#3B3029] dark:text-zinc-200">
-              GitHub Repository Sync (<code className="font-mono text-amber-700 dark:text-amber-300">sync/progress-vault.json</code>)
+            <h4 className="text-xs font-semibold text-[#3B2F29]">
+              GitHub Repository Sync (
+              <code className="font-mono text-[#9E6518]">sync/progress-vault.json</code>)
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -151,7 +152,7 @@ export function CloudBackupModal({
                 type="button"
                 disabled={!canGitHubWrite || isSyncing}
                 onClick={() => onPushGitHubSync(false)}
-                className="min-h-[46px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-zinc-950 text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer"
+                className="min-h-[46px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#C08632] to-[#A66E1E] hover:from-[#CC923D] hover:to-[#B57924] text-white text-xs font-semibold disabled:opacity-40 transition-all cursor-pointer"
               >
                 <CloudUpload className="w-4 h-4" />
                 <span>{isSyncing ? 'Syncing...' : 'Sync Progress to GitHub'}</span>
@@ -161,7 +162,7 @@ export function CloudBackupModal({
                 type="button"
                 disabled={!canGitHubRead || isSyncing}
                 onClick={onPullGitHubSync}
-                className="min-h-[46px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#DDD3C6] dark:border-zinc-700 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 text-xs font-semibold text-[#2A221E] dark:text-zinc-200 disabled:opacity-40 transition-colors cursor-pointer"
+                className="min-h-[46px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2D6C8] hover:bg-[#F7F0E6] text-xs font-semibold text-[#2A211D] disabled:opacity-40 transition-colors cursor-pointer"
               >
                 <CloudDownload className="w-4 h-4" />
                 <span>Restore from GitHub</span>
@@ -172,14 +173,14 @@ export function CloudBackupModal({
               type="button"
               disabled={!canGitHubWrite || isSyncing}
               onClick={() => onPushGitHubSync(true)}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-amber-700/30 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-500/10 hover:bg-amber-100/70 dark:hover:bg-amber-500/15 text-xs font-medium text-amber-900 dark:text-amber-300 disabled:opacity-40 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#DFCCA8] bg-[#FBF5EA] hover:bg-[#F6ECDB] text-xs font-medium text-[#8A5A16] disabled:opacity-40 transition-colors cursor-pointer"
             >
               <History className="w-4 h-4" />
               <span>Save Timestamped Snapshot to backups/ Folder</span>
             </button>
 
             {!canGitHubWrite && (
-              <p className="text-xs text-[#7A6B5E] dark:text-zinc-400">
+              <p className="text-xs text-[#7A675B]">
                 To push encrypted sync files to your GitHub repo, add your Fine-Grained Token in{' '}
                 <button
                   type="button"
@@ -187,7 +188,7 @@ export function CloudBackupModal({
                     onClose();
                     onOpenAdmin();
                   }}
-                  className="text-amber-700 dark:text-amber-400 underline underline-offset-2 font-medium cursor-pointer"
+                  className="text-[#9E6518] underline underline-offset-2 font-medium cursor-pointer"
                 >
                   Admin Studio
                 </button>
@@ -196,13 +197,13 @@ export function CloudBackupModal({
             )}
           </div>
 
-          {/* Portable Encrypted File Backup (Works Even Without a Token) */}
-          <div className="pt-4 border-t border-[#ECE4D9] dark:border-zinc-800 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3B3029] dark:text-zinc-200">
-              <FileKey2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+          {/* Portable Encrypted File Backup */}
+          <div className="pt-4 border-t border-[#EFE6DA] space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#3B2F29]">
+              <FileKey2 className="w-4 h-4 text-[#C96D7E]" />
               <span>Portable Encrypted Backup File (.flipix.json)</span>
             </div>
-            <p className="text-xs text-[#736458] dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-[#736156] leading-relaxed">
               Export your reading progress, bookmarks, and tagged names as an AES-256 encrypted file to restore effortlessly on another phone or browser.
             </p>
 
@@ -210,7 +211,7 @@ export function CloudBackupModal({
               <button
                 type="button"
                 onClick={onExportEncryptedBackup}
-                className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#DDD3C6] dark:border-zinc-700 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors cursor-pointer"
+                className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#E2D6C8] hover:bg-[#F7F0E6] text-xs font-medium text-[#2A211D] transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Export Encrypted Backup</span>
@@ -220,7 +221,7 @@ export function CloudBackupModal({
                 type="button"
                 disabled={importBusy}
                 onClick={() => fileInputRef.current?.click()}
-                className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#DDD3C6] dark:border-zinc-700 hover:bg-[#F3ECE2] dark:hover:bg-zinc-800 text-xs font-medium text-[#2A221E] dark:text-zinc-200 transition-colors cursor-pointer"
+                className="min-h-[44px] flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-[#E2D6C8] hover:bg-[#F7F0E6] text-xs font-medium text-[#2A211D] transition-colors cursor-pointer"
               >
                 <Upload className="w-4 h-4" />
                 <span>{importBusy ? 'Restoring...' : 'Import Backup File'}</span>
